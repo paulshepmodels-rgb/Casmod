@@ -1,600 +1,45 @@
-<!DOCTYPE html>
-<html lang="en-GB">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>TORCHWOOD // TW-TECH/CASMOD-01 — Dalek Voice Modulator</title>
-<style>
-  :root {
-    --tw-bg: #05090f;
-    --tw-panel: #0a131e;
-    --tw-panel-bright: #101e2e;
-    --tw-border: #1e3a5f;
-    --tw-border-bright: #38bdf8;
-    --tw-cyan: #38bdf8;
-    --tw-cyan-bright: #7dd3fc;
-    --tw-cyan-glow: rgba(56, 189, 248, 0.28);
-    --tw-amber: #f59e0b;
-    --tw-red: #ef4444;
-    --tw-green: #10b981;
-    --tw-text: #e2e8f0;
-    --tw-muted: #94a3b8;
-  }
-
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  
-  body {
-    background-color: var(--tw-bg);
-    color: var(--tw-text);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace, sans-serif;
-    margin: 0;
-    padding: 0;
-    min-height: 100vh;
-    overflow-x: hidden;
-  }
-
-  /* Animated Canvas Background (Torchwood Cardiff Hub Energy Ribbons) */
-  #hubBgCanvas {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100vw;
-    height: 100vh;
-    pointer-events: none;
-    z-index: 0;
-    opacity: 0.55;
-  }
-
-  .scanlines {
-    position: fixed;
-    top: 0; left: 0; width: 100vw; height: 100vh;
-    background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%);
-    background-size: 100% 4px;
-    pointer-events: none;
-    z-index: 1;
-  }
-
-  .content-layer {
-    position: relative;
-    z-index: 2;
-    max-width: 1600px; /* Fluid Modern Widescreen */
-    width: 95vw;
-    margin: 0 auto;
-    padding: 14px 10px 40px 10px;
-  }
-
-  /* Top Banner */
-  .brand-banner {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    border-bottom: 2px solid var(--tw-border);
-    padding: 10px 0;
-    margin-bottom: 14px;
-  }
-
-  .brand-left {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-  }
-
-  .tw-hex-logo {
-    width: 44px;
-    height: 44px;
-    filter: drop-shadow(0 0 8px var(--tw-cyan-bright));
-  }
-
-  .brand-title {
-    font-size: 1.25rem;
-    font-weight: 900;
-    letter-spacing: 3px;
-    color: #fff;
-    text-transform: uppercase;
-    margin: 0;
-  }
-
-  .brand-sub {
-    font-size: 0.78rem;
-    color: var(--tw-cyan);
-    letter-spacing: 1.5px;
-    text-transform: uppercase;
-  }
-
-  .status-ticker {
-    font-family: monospace;
-    font-size: 0.78rem;
-    color: var(--tw-amber);
-    background: rgba(245, 158, 11, 0.08);
-    border: 1px solid rgba(245, 158, 11, 0.3);
-    padding: 6px 14px;
-    border-radius: 4px;
-    letter-spacing: 1px;
-    text-transform: uppercase;
-  }
-
-  .audio-toggle-btn {
-    background: transparent;
-    color: var(--tw-cyan);
-    border: 1px solid var(--tw-border-bright);
-    font-family: monospace;
-    font-size: 0.78rem;
-    padding: 6px 12px;
-    border-radius: 4px;
-    cursor: pointer;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    margin-left: 10px;
-  }
-
-  /* Main Torchwood Terminal Frame */
-  .tw-terminal-window {
-    background: rgba(10, 19, 30, 0.94);
-    border: 1px solid var(--tw-border);
-    border-radius: 8px;
-    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.8), 0 0 25px var(--tw-cyan-glow);
-    backdrop-filter: blur(10px);
-    overflow: hidden;
-  }
-
-  .terminal-topbar {
-    background: #08101a;
-    border-bottom: 1px solid var(--tw-border);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 10px 18px;
-    font-family: monospace;
-    font-size: 0.82rem;
-  }
-
-  .window-tab {
-    color: var(--tw-cyan-bright);
-    font-weight: bold;
-    letter-spacing: 1.5px;
-  }
-
-  .address-bar {
-    color: var(--tw-muted);
-  }
-
-  /* Visible Multi-Tab Navigation Bar */
-  .tw-tabs-container {
-    background: #070d16;
-    border-bottom: 2px solid var(--tw-border);
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 1px;
-    background-color: var(--tw-border);
-  }
-
-  .nav-tab {
-    background: #0a131e;
-    border: none;
-    border-bottom: 3px solid transparent;
-    color: var(--tw-muted);
-    font-family: monospace;
-    font-size: 0.78rem;
-    font-weight: 700;
-    padding: 14px 12px;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    cursor: pointer;
-    text-align: left;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    transition: all 0.2s;
-  }
-
-  .nav-tab:hover {
-    color: #fff;
-    background: rgba(56, 189, 248, 0.08);
-  }
-
-  .nav-tab.active {
-    color: var(--tw-cyan-bright);
-    border-bottom: 3px solid var(--tw-cyan-bright);
-    background: rgba(56, 189, 248, 0.14);
-  }
-
-  .tab-badge {
-    background: #102338;
-    color: var(--tw-cyan);
-    border: 1px solid var(--tw-border);
-    padding: 2px 6px;
-    border-radius: 3px;
-    font-size: 0.7rem;
-  }
-
-  /* Widescreen Layout Frame */
-  .tw-frame-layout {
-    display: flex;
-    height: 80vh;
-    min-height: 680px;
-  }
-
-  .tw-scrollbar-rail {
-    width: 28px;
-    background: #060c14;
-    border-right: 1px solid var(--tw-border);
-    position: relative;
-    user-select: none;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: space-between;
-    padding: 6px 0;
-  }
-
-  .rail-btn {
-    background: transparent;
-    border: none;
-    color: var(--tw-cyan);
-    font-size: 0.75rem;
-    cursor: pointer;
-  }
-
-  .scroll-thumb {
-    position: absolute;
-    left: 4px;
-    width: 18px;
-    background: var(--tw-border-bright);
-    border-radius: 3px;
-    box-shadow: 0 0 10px var(--tw-cyan);
-    cursor: pointer;
-  }
-
-  .inner-pane {
-    flex: 1;
-    overflow-y: auto;
-    padding: 28px 36px 120px 36px; /* Generous bottom padding to prevent cut-offs */
-    scrollbar-width: thin;
-    scrollbar-color: var(--tw-border) transparent;
-  }
-
-  .inner-pane::-webkit-scrollbar { width: 8px; }
-  .inner-pane::-webkit-scrollbar-thumb { background: var(--tw-border); border-radius: 4px; }
-
-  .tab-panel { display: none; }
-  .tab-panel.active { display: block; animation: fadeIn 0.25s ease-in-out; }
-
-  @keyframes fadeIn {
-    from { opacity: 0; transform: translateY(4px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-
-  /* Technical Typography */
-  h2.dossier-header {
-    font-size: 1.45rem;
-    color: #fff;
-    text-transform: uppercase;
-    letter-spacing: 2px;
-    border-left: 4px solid var(--tw-cyan-bright);
-    padding-left: 14px;
-    margin-top: 0;
-    margin-bottom: 6px;
-  }
-
-  .dossier-sub {
-    font-family: monospace;
-    font-size: 0.82rem;
-    color: var(--tw-cyan);
-    letter-spacing: 1px;
-    margin-bottom: 24px;
-    text-transform: uppercase;
-  }
-
-  h3.section-header {
-    font-size: 1.05rem;
-    color: var(--tw-amber);
-    text-transform: uppercase;
-    letter-spacing: 1.5px;
-    margin-top: 30px;
-    margin-bottom: 14px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  p, li { font-size: 0.94rem; line-height: 1.7; color: #cbd5e1; }
-
-  /* Visual Hardware Component Gallery */
-  .component-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-    gap: 16px;
-    margin: 20px 0 30px 0;
-  }
-
-  .comp-card {
-    background: #08121f;
-    border: 1px solid var(--tw-border);
-    border-radius: 6px;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.5);
-  }
-
-  .comp-img-wrap {
-    height: 160px;
-    background: #04080e;
-    overflow: hidden;
-    position: relative;
-    border-bottom: 1px solid var(--tw-border);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .comp-img-wrap img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    transition: transform 0.3s ease;
-  }
-
-  .comp-card:hover .comp-img-wrap img {
-    transform: scale(1.05);
-  }
-
-  .comp-body {
-    padding: 14px;
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-  }
-
-  .comp-title {
-    font-size: 0.95rem;
-    font-weight: bold;
-    color: #fff;
-    margin-bottom: 4px;
-  }
-
-  .comp-meta {
-    font-family: monospace;
-    font-size: 0.75rem;
-    color: var(--tw-cyan);
-    margin-bottom: 8px;
-  }
-
-  .comp-desc {
-    font-size: 0.84rem;
-    color: #94a3b8;
-    line-height: 1.5;
-    margin-bottom: 12px;
-  }
-
-  .comp-footer {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    border-top: 1px solid #14283d;
-    padding-top: 8px;
-    font-family: monospace;
-    font-size: 0.78rem;
-  }
-
-  .comp-price { color: var(--tw-amber); font-weight: bold; }
-  .comp-src { color: #38bdf8; }
-
-  /* Callouts & Tech Tables */
-  .callout-warning {
-    background: rgba(239, 68, 68, 0.08);
-    border-left: 4px solid var(--tw-red);
-    padding: 14px 18px;
-    margin: 18px 0;
-    border-radius: 0 4px 4px 0;
-  }
-  .callout-warning strong { color: #fca5a5; text-transform: uppercase; letter-spacing: 1px; }
-
-  .callout-info {
-    background: rgba(56, 189, 248, 0.08);
-    border-left: 4px solid var(--tw-cyan-bright);
-    padding: 14px 18px;
-    margin: 18px 0;
-    border-radius: 0 4px 4px 0;
-  }
-  .callout-info strong { color: var(--tw-cyan-bright); text-transform: uppercase; letter-spacing: 1px; }
-
-  .tech-table {
-    width: 100%;
-    border-collapse: collapse;
-    margin: 16px 0 24px 0;
-    font-size: 0.88rem;
-  }
-
-  .tech-table th {
-    background: #08121d;
-    color: var(--tw-cyan-bright);
-    text-align: left;
-    padding: 10px 14px;
-    border: 1px solid var(--tw-border);
-    font-family: monospace;
-    text-transform: uppercase;
-  }
-
-  .tech-table td {
-    padding: 10px 14px;
-    border: 1px solid var(--tw-border);
-    background: rgba(10, 19, 30, 0.4);
-    color: #e2e8f0;
-  }
-
-  /* Code Containers */
-  .code-container {
-    position: relative;
-    background: #050b12;
-    border: 1px solid #1a3350;
-    border-radius: 4px;
-    margin: 14px 0 20px 0;
-  }
-
-  .code-header {
-    background: #08121f;
-    border-bottom: 1px solid #1a3350;
-    padding: 6px 12px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-family: monospace;
-    font-size: 0.75rem;
-    color: var(--tw-muted);
-  }
-
-  pre {
-    margin: 0;
-    padding: 14px 16px;
-    overflow-x: auto;
-    font-family: Consolas, "Liberation Mono", Menlo, Courier, monospace;
-    font-size: 0.83rem;
-    line-height: 1.55;
-    color: #a5f3fc;
-  }
-
-  .copy-btn {
-    background: #102338;
-    color: var(--tw-cyan);
-    border: 1px solid var(--tw-border-bright);
-    padding: 3px 10px;
-    font-family: monospace;
-    font-size: 0.72rem;
-    border-radius: 3px;
-    cursor: pointer;
-    text-transform: uppercase;
-  }
-  .copy-btn:hover { background: var(--tw-cyan); color: #000; }
-
-  .schematic-box {
-    background: #04080e;
-    border: 1px dashed var(--tw-border-bright);
-    padding: 18px;
-    border-radius: 4px;
-    font-family: monospace;
-    font-size: 0.82rem;
-    line-height: 1.35;
-    color: #38bdf8;
-    overflow-x: auto;
-    margin: 18px 0;
-  }
-
-  /* Panel Bottom Navigation Buttons */
-  .panel-nav-footer {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-top: 40px;
-    padding-top: 20px;
-    border-top: 1px solid var(--tw-border);
-  }
-
-  .step-btn {
-    background: #0e1e30;
-    color: var(--tw-cyan-bright);
-    border: 1px solid var(--tw-border-bright);
-    padding: 10px 18px;
-    font-family: monospace;
-    font-size: 0.82rem;
-    font-weight: bold;
-    border-radius: 4px;
-    cursor: pointer;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .step-btn:hover {
-    background: var(--tw-cyan);
-    color: #000;
-  }
-
-  @media (max-width: 900px) {
-    .content-layer { width: 98vw; }
-    .tw-tabs-container { grid-template-columns: repeat(2, 1fr); }
-    .inner-pane { padding: 18px 16px 100px 16px; }
-  }
-</style>
-</head>
-<body>
-
-<canvas id="hubBgCanvas"></canvas>
-<div class="scanlines"></div>
-
-<div class="content-layer">
-  <!-- TOP BANNER -->
-  <div class="brand-banner">
-    <div class="brand-left">
-      <svg id="topLogo" class="tw-hex-logo" viewBox="-24 -8 48 48"></svg>
-      <div>
-        <div class="brand-title">TORCHWOOD // ARCHIVE</div>
-        <div class="brand-sub">TW-TECH/CASMOD-01 — Dalek Voice Modulator Core</div>
-      </div>
-    </div>
-    <div style="display: flex; align-items: center;">
-      <div id="statusTicker" class="status-ticker">STATUS: Live / Awaiting Operator Input...</div>
-      <button id="soundToggle" class="audio-toggle-btn">AUDIO: ON</button>
-    </div>
-  </div>
-
-  <!-- MAIN TERMINAL WINDOW -->
-  <div class="tw-terminal-window">
-    <div class="terminal-topbar">
-      <span class="window-tab">DOSSIER // TW-TECH/CASMOD-01</span>
-      <span class="address-bar">/TORCHWOOD HUB/ARCHIVE/CASMOD_VOICE_ENGINE</span>
-    </div>
-
-    <!-- WIDESCREEN MULTI-TAB NAVIGATION -->
-    <div class="tw-tabs-container">
-      <button class="nav-tab active" data-tab="tab-overview"><span class="tab-badge">01</span> OVERVIEW & UK BOM</button>
-      <button class="nav-tab" data-tab="tab-dietpi"><span class="tab-badge">02</span> DIETPI & SSH SETUP</button>
-      <button class="nav-tab" data-tab="tab-installer"><span class="tab-badge">03</span> TURNKEY INSTALL SCRIPT</button>
-      <button class="nav-tab" data-tab="tab-sounds"><span class="tab-badge">04</span> SFX FILE DEPLOYMENT</button>
-      <button class="nav-tab" data-tab="tab-hardware"><span class="tab-badge">05</span> AUDIO & MOSFET WIRING</button>
-      <button class="nav-tab" data-tab="tab-tuning"><span class="tab-badge">06</span> SWITCHES & WEB HOTSPOT</button>
-    </div>
-
-    <!-- FRAME: SCROLLBAR + INNER PANE -->
-    <div class="tw-frame-layout">
-      <!-- Left Scrollbar Rail -->
-      <div class="tw-scrollbar-rail">
-        <button id="scrollUpBtn" class="rail-btn">▲</button>
-        <div id="scrollThumb" class="scroll-thumb"></div>
-        <button id="scrollDownBtn" class="rail-btn">▼</button>
-      </div>
-
-      <!-- Scrollable Inner Content -->
-      <div id="innerPane" class="inner-pane">
-
-        <!-- ================= TAB 01: OVERVIEW & UK BOM ================= -->
-        <div id="tab-overview" class="tab-panel active">
-          <h2 class="dossier-header">Dalek Voice Modulator Core Architecture</h2>
-          <div class="dossier-sub">Platform: Raspberry Pi Zero 2 W • Output: 12V MOSFET Dome Lights • Real-time Software Ring Modulator</div>
-
-          <p>
-            The <strong>Casmod Voice Modulator</strong> is an open-source, ultra-low-latency audio synthesis and prop automation engine built specifically for Dalek builders. 
-            It replaces discontinued or expensive analogue ring modulators with a modern, low-power Raspberry Pi Zero 2 W setup.
-          </p>
-
-          <h3 class="section-header">Verified Hardware Component Showcase</h3>
-          <p>All parts are royalty-free open specifications, easily sourced across the UK:</p>
-
-          <!-- COMPONENT GALLERY WITH CREATIVE COMMONS PHOTOS -->
+<!-- VERIFIED TECHNICAL COMPONENT BLUEPRINTS (100% RELIABLE / ZERO HOTLINK BLOCKS) -->
           <div class="component-grid">
-            <!-- 1. Pi Zero 2 W -->
+
+            <!-- 1. Raspberry Pi Zero 2 W Blueprint -->
             <div class="comp-card">
               <div class="comp-img-wrap">
-                <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/2/22/Raspberry_Pi_Zero_%2823021815320%29.png/640px-Raspberry_Pi_Zero_%2823021815320%29.png" 
-                     alt="Raspberry Pi Zero" loading="lazy" referrerpolicy="no-referrer">
+                <svg viewBox="0 0 280 140" class="comp-svg" xmlns="http://www.w3.org/2000/svg">
+                  <!-- PCB Background -->
+                  <rect x="20" y="15" width="240" height="110" rx="10" fill="#062817" stroke="#10b981" stroke-width="1.5"/>
+                  <!-- Mounting Holes -->
+                  <circle cx="32" cy="27" r="5" fill="#04080e" stroke="#10b981" stroke-width="1.2"/>
+                  <circle cx="248" cy="27" r="5" fill="#04080e" stroke="#10b981" stroke-width="1.2"/>
+                  <circle cx="32" cy="113" r="5" fill="#04080e" stroke="#10b981" stroke-width="1.2"/>
+                  <circle cx="248" cy="113" r="5" fill="#04080e" stroke="#10b981" stroke-width="1.2"/>
+                  <!-- 40-Pin GPIO Header -->
+                  <rect x="44" y="20" width="192" height="16" rx="2" fill="#02140b" stroke="#34d399" stroke-width="0.8"/>
+                  <g fill="#fbbf24">
+                    <!-- 20x2 pin grid -->
+                    <circle cx="52" cy="24" r="1.8"/><circle cx="62" cy="24" r="1.8"/><circle cx="72" cy="24" r="1.8"/><circle cx="82" cy="24" r="1.8"/><circle cx="92" cy="24" r="1.8"/><circle cx="102" cy="24" r="1.8"/><circle cx="112" cy="24" r="1.8"/><circle cx="122" cy="24" r="1.8"/><circle cx="132" cy="24" r="1.8"/><circle cx="142" cy="24" r="1.8"/><circle cx="152" cy="24" r="1.8"/><circle cx="162" cy="24" r="1.8"/><circle cx="172" cy="24" r="1.8"/><circle cx="182" cy="24" r="1.8"/><circle cx="192" cy="24" r="1.8"/><circle cx="202" cy="24" r="1.8"/><circle cx="212" cy="24" r="1.8"/><circle cx="222" cy="24" r="1.8"/><circle cx="230" cy="24" r="1.8"/>
+                    <circle cx="52" cy="32" r="1.8"/><circle cx="62" cy="32" r="1.8"/><circle cx="72" cy="32" r="1.8"/><circle cx="82" cy="32" r="1.8"/><circle cx="92" cy="32" r="1.8"/><circle cx="102" cy="32" r="1.8"/><circle cx="112" cy="32" r="1.8"/><circle cx="122" cy="32" r="1.8"/><circle cx="132" cy="32" r="1.8"/><circle cx="142" cy="32" r="1.8"/><circle cx="152" cy="32" r="1.8"/><circle cx="162" cy="32" r="1.8"/><circle cx="172" cy="32" r="1.8"/><circle cx="182" cy="32" r="1.8"/><circle cx="192" cy="32" r="1.8"/><circle cx="202" cy="32" r="1.8"/><circle cx="212" cy="32" r="1.8"/><circle cx="222" cy="32" r="1.8"/><circle cx="230" cy="32" r="1.8"/>
+                  </g>
+                  <!-- RP3A0 System-in-Package Chip -->
+                  <rect x="110" y="52" width="44" height="44" rx="2" fill="#1e293b" stroke="#94a3b8" stroke-width="1"/>
+                  <text x="132" y="72" fill="#f8fafc" font-size="7" font-family="monospace" text-anchor="middle" font-weight="bold">RP3A0</text>
+                  <text x="132" y="82" fill="#38bdf8" font-size="6" font-family="monospace" text-anchor="middle">QUAD 64-BIT</text>
+                  <!-- Micro USB Ports -->
+                  <rect x="180" y="118" width="22" height="9" rx="1.5" fill="#475569" stroke="#cbd5e1" stroke-width="0.8"/>
+                  <text x="191" y="112" fill="#94a3b8" font-size="6" font-family="monospace" text-anchor="middle">OTG DATA</text>
+                  <rect x="220" y="118" width="22" height="9" rx="1.5" fill="#475569" stroke="#cbd5e1" stroke-width="0.8"/>
+                  <text x="231" y="112" fill="#94a3b8" font-size="6" font-family="monospace" text-anchor="middle">PWR IN</text>
+                  <!-- Mini HDMI -->
+                  <rect x="75" y="118" width="28" height="9" rx="1.5" fill="#475569" stroke="#cbd5e1" stroke-width="0.8"/>
+                  <text x="89" y="112" fill="#94a3b8" font-size="6" font-family="monospace" text-anchor="middle">MINI HDMI</text>
+                  <!-- Board Label -->
+                  <text x="44" y="68" fill="#34d399" font-size="9" font-family="monospace" font-weight="bold">Pi Zero 2 W</text>
+                  <text x="44" y="80" fill="#a7f3d0" font-size="6" font-family="monospace">512MB RAM • 1GHz</text>
+                </svg>
               </div>
               <div class="comp-body">
                 <div class="comp-title">Raspberry Pi Zero 2 W</div>
-                <div class="comp-meta">Compute Engine • 64-bit Quad Core</div>
-                <div class="comp-desc">Runs the 44.1kHz PortAudio stream and hosts the local Dalek Wi-Fi tuning web app. Order with pre-soldered GPIO headers.</div>
+                <div class="comp-meta">Compute Core • Quad-Core 64-Bit</div>
+                <div class="comp-desc">Executes the 44.1kHz PortAudio modulator stream, hosts the Wi-Fi AP, and runs the PWM light thread. Pre-soldered header recommended.</div>
                 <div class="comp-footer">
                   <span class="comp-price">~£15.00</span>
                   <span class="comp-src">The Pi Hut / Pimoroni</span>
@@ -602,16 +47,36 @@
               </div>
             </div>
 
-            <!-- 2. USB Audio Dongle -->
+            <!-- 2. USB Audio Card Blueprint -->
             <div class="comp-card">
               <div class="comp-img-wrap">
-                <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/e/e4/USB-Audio-Interfaces.jpg/640px-USB-Audio-Interfaces.jpg" 
-                     alt="USB Audio Interface" loading="lazy" referrerpolicy="no-referrer">
+                <svg viewBox="0 0 280 140" class="comp-svg" xmlns="http://www.w3.org/2000/svg">
+                  <!-- Dongle Body -->
+                  <rect x="70" y="28" width="130" height="84" rx="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"/>
+                  <!-- USB Male Plug -->
+                  <rect x="20" y="52" width="50" height="36" rx="2" fill="#334155" stroke="#94a3b8" stroke-width="1.2"/>
+                  <!-- USB Contacts -->
+                  <rect x="26" y="60" width="16" height="4" fill="#fbbf24"/>
+                  <rect x="26" y="76" width="16" height="4" fill="#fbbf24"/>
+                  <!-- 3.5mm Pink Mic In -->
+                  <rect x="200" y="40" width="45" height="24" rx="3" fill="#881337" stroke="#f43f5e" stroke-width="1.2"/>
+                  <circle cx="230" cy="52" r="6" fill="#0f172a" stroke="#f43f5e" stroke-width="1.5"/>
+                  <text x="185" y="56" fill="#fb7185" font-size="8" font-family="monospace" text-anchor="end" font-weight="bold">MIC IN</text>
+                  <!-- 3.5mm Green Line Out -->
+                  <rect x="200" y="76" width="45" height="24" rx="3" fill="#064e3b" stroke="#10b981" stroke-width="1.2"/>
+                  <circle cx="230" cy="88" r="6" fill="#0f172a" stroke="#10b981" stroke-width="1.5"/>
+                  <text x="185" y="92" fill="#34d399" font-size="8" font-family="monospace" text-anchor="end" font-weight="bold">AUDIO OUT</text>
+                  <!-- Status Indicator -->
+                  <circle cx="135" cy="50" r="3" fill="#38bdf8"/>
+                  <!-- Chip Label -->
+                  <text x="135" y="74" fill="#f8fafc" font-size="10" font-family="monospace" text-anchor="middle" font-weight="bold">C-MEDIA CM108</text>
+                  <text x="135" y="88" fill="#38bdf8" font-size="7" font-family="monospace" text-anchor="middle">44.1/48kHz DAC+ADC</text>
+                </svg>
               </div>
               <div class="comp-body">
-                <div class="comp-title">USB Audio Card (CM108)</div>
-                <div class="comp-meta">Audio I/O • 3.5mm Mic &amp; Line Out</div>
-                <div class="comp-desc">Provides microphone input and master line-out. Plugs into the Pi Zero data port via a micro-USB OTG shim.</div>
+                <div class="comp-title">USB Audio Adapter (CM108)</div>
+                <div class="comp-meta">Low-Latency Audio I/O • 3.5mm Jacks</div>
+                <div class="comp-desc">Connects via micro-USB OTG. Pink jack receives the operator's microphone; green jack feeds the 12V Dalek amplifier.</div>
                 <div class="comp-footer">
                   <span class="comp-price">~£5.50</span>
                   <span class="comp-src">Amazon UK / eBay</span>
@@ -619,16 +84,40 @@
               </div>
             </div>
 
-            <!-- 3. Logic-Level MOSFET -->
+            <!-- 3. Logic-Level MOSFET Module Blueprint -->
             <div class="comp-card">
               <div class="comp-img-wrap">
-                <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/6/69/MOSFET_transistors.jpg/640px-MOSFET_transistors.jpg" 
-                     alt="MOSFET Modules" loading="lazy" referrerpolicy="no-referrer">
+                <svg viewBox="0 0 280 140" class="comp-svg" xmlns="http://www.w3.org/2000/svg">
+                  <!-- Module PCB -->
+                  <rect x="25" y="18" width="230" height="104" rx="6" fill="#0c1e3d" stroke="#2563eb" stroke-width="1.5"/>
+                  <!-- High Current Screw Terminal (Power & Load) -->
+                  <rect x="35" y="30" width="55" height="80" rx="3" fill="#1e3a5f" stroke="#60a5fa" stroke-width="1.2"/>
+                  <!-- Screw Terminals -->
+                  <circle cx="62" cy="48" r="7" fill="#0a121e" stroke="#fbbf24" stroke-width="1.5"/>
+                  <circle cx="62" cy="72" r="7" fill="#0a121e" stroke="#fbbf24" stroke-width="1.5"/>
+                  <circle cx="62" cy="94" r="7" fill="#0a121e" stroke="#fbbf24" stroke-width="1.5"/>
+                  <text x="96" y="52" fill="#e2e8f0" font-size="8" font-family="monospace">12V (+)</text>
+                  <text x="96" y="74" fill="#f87171" font-size="8" font-family="monospace">LOAD (-)</text>
+                  <text x="96" y="96" fill="#38bdf8" font-size="8" font-family="monospace">BATT (-)</text>
+                  <!-- Dual MOSFET Chips -->
+                  <rect x="145" y="40" width="40" height="28" rx="2" fill="#020617" stroke="#94a3b8" stroke-width="1"/>
+                  <text x="165" y="57" fill="#93c5fd" font-size="7" font-family="monospace" text-anchor="middle">LR7843</text>
+                  <rect x="145" y="75" width="40" height="28" rx="2" fill="#020617" stroke="#94a3b8" stroke-width="1"/>
+                  <text x="165" y="92" fill="#93c5fd" font-size="7" font-family="monospace" text-anchor="middle">D4184</text>
+                  <!-- Logic Gate Control Pins (Pi GPIO) -->
+                  <rect x="215" y="42" width="28" height="56" rx="2" fill="#0f172a" stroke="#38bdf8" stroke-width="1"/>
+                  <circle cx="229" cy="54" r="3" fill="#fbbf24"/>
+                  <text x="210" y="57" fill="#38bdf8" font-size="7" font-family="monospace" text-anchor="end">PWM (GPIO 18)</text>
+                  <circle cx="229" cy="70" r="3" fill="#94a3b8"/>
+                  <text x="210" y="73" fill="#64748b" font-size="7" font-family="monospace" text-anchor="end">GND (Pin 14)</text>
+                  <circle cx="229" cy="86" r="3" fill="#f87171"/>
+                  <text x="210" y="89" fill="#64748b" font-size="7" font-family="monospace" text-anchor="end">VCC (Opt)</text>
+                </svg>
               </div>
               <div class="comp-body">
                 <div class="comp-title">3.3V Logic-Level MOSFET Module</div>
-                <div class="comp-meta">12V Switching • D4184 or LR7843</div>
-                <div class="comp-desc">Driven by GPIO 18 hardware PWM at 1000 Hz. Switches 12V dome lights synchronously to your spoken voice envelope.</div>
+                <div class="comp-meta">12V Power Switch • LR7843 or D4184</div>
+                <div class="comp-desc">Saturates fully with 3.3V logic signals from GPIO 18. Drives high-current 12V dome lamps directly without overheating.</div>
                 <div class="comp-footer">
                   <span class="comp-price">~£4.00</span>
                   <span class="comp-src">Amazon UK / eBay</span>
@@ -636,892 +125,74 @@
               </div>
             </div>
 
-            <!-- 4. Push Buttons -->
+            <!-- 4. Momentary Arcade Switch Blueprint -->
             <div class="comp-card">
               <div class="comp-img-wrap">
-                <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/a/a0/Push_Button_Switch.jpg/640px-Push_Button_Switch.jpg" 
-                     alt="Push Button Switches" loading="lazy" referrerpolicy="no-referrer">
+                <svg viewBox="0 0 280 140" class="comp-svg" xmlns="http://www.w3.org/2000/svg">
+                  <!-- Pushbutton Plunger (Top) -->
+                  <path d="M 90 40 Q 140 24 190 40 L 180 55 L 100 55 Z" fill="#dc2626" stroke="#ef4444" stroke-width="1.5"/>
+                  <!-- Bezel & Collar -->
+                  <rect x="75" y="55" width="130" height="14" rx="3" fill="#1e293b" stroke="#cbd5e1" stroke-width="1.2"/>
+                  <!-- Threaded Switch Body -->
+                  <rect x="95" y="69" width="90" height="34" fill="#0f172a" stroke="#64748b" stroke-width="1"/>
+                  <!-- Threading Marks -->
+                  <line x1="95" y1="76" x2="185" y2="76" stroke="#334155" stroke-width="1.5"/>
+                  <line x1="95" y1="84" x2="185" y2="84" stroke="#334155" stroke-width="1.5"/>
+                  <line x1="95" y1="92" x2="185" y2="92" stroke="#334155" stroke-width="1.5"/>
+                  <!-- Spade Terminals (NO and COM) -->
+                  <rect x="110" y="103" width="12" height="22" rx="1.5" fill="#fbbf24" stroke="#d97706" stroke-width="1"/>
+                  <rect x="158" y="103" width="12" height="22" rx="1.5" fill="#fbbf24" stroke="#d97706" stroke-width="1"/>
+                  <!-- Terminal Labels -->
+                  <text x="116" y="136" fill="#38bdf8" font-size="7" font-family="monospace" text-anchor="middle">GPIO (NO)</text>
+                  <text x="164" y="136" fill="#94a3b8" font-size="7" font-family="monospace" text-anchor="middle">GND (COM)</text>
+                  <!-- Trigger Label -->
+                  <text x="140" y="47" fill="#ffffff" font-size="9" font-family="monospace" font-weight="bold" text-anchor="middle">FIRE WEAPON</text>
+                </svg>
               </div>
               <div class="comp-body">
-                <div class="comp-title">Momentary Arcade Switches</div>
-                <div class="comp-meta">Active-LOW • Trigger Inputs</div>
-                <div class="comp-desc">5x pushbuttons wired between GPIOs and GND. Triggers instant gun lasers (with mic ducking), hover hum, and music loops.</div>
+                <div class="comp-title">Momentary Push Switches</div>
+                <div class="comp-meta">Operator Controls • Active-LOW</div>
+                <div class="comp-desc">5x switches for your arm control box. Fires the death ray (with mic ducking), toggles hover engines, heartbeat, and cycles voice eras.</div>
                 <div class="comp-footer">
-                  <span class="comp-price">~£8.00 (Pack of 5)</span>
+                  <span class="comp-price">~£8.00 (5-Pack)</span>
                   <span class="comp-src">Arcade World UK</span>
                 </div>
               </div>
             </div>
 
-            <!-- 5. 12V Automotive Dome Bulbs -->
+            <!-- 5. 12V Dome Bulb (BA15s) Blueprint -->
             <div class="comp-card">
               <div class="comp-img-wrap">
-                <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/5/54/21W-12V-Lampe_20050302_1950_2247.jpg/640px-21W-12V-Lampe_20050302_1950_2247.jpg" 
-                     alt="12V Bulb" loading="lazy" referrerpolicy="no-referrer">
+                <svg viewBox="0 0 280 140" class="comp-svg" xmlns="http://www.w3.org/2000/svg">
+                  <!-- Radiation Glow Effect -->
+                  <circle cx="140" cy="52" r="42" fill="rgba(245, 158, 11, 0.12)"/>
+                  <circle cx="140" cy="52" r="28" fill="rgba(253, 224, 71, 0.22)"/>
+                  <!-- Glass Dome Bulb -->
+                  <path d="M 112 70 C 100 48, 112 18, 140 18 C 168 18, 180 48, 168 70 Z" fill="rgba(255, 255, 255, 0.08)" stroke="#fef08a" stroke-width="1.4"/>
+                  <!-- Filament Glow -->
+                  <path d="M 132 58 L 136 40 L 144 40 L 148 58" fill="none" stroke="#f59e0b" stroke-width="1.8"/>
+                  <circle cx="140" cy="40" r="3" fill="#ffffff"/>
+                  <!-- Bayonet Metallic Base (BA15s) -->
+                  <rect x="120" y="70" width="40" height="38" rx="2" fill="#64748b" stroke="#cbd5e1" stroke-width="1.2"/>
+                  <!-- Bayonet Pins -->
+                  <rect x="114" y="86" width="6" height="6" rx="1" fill="#cbd5e1"/>
+                  <rect x="160" y="86" width="6" height="6" rx="1" fill="#cbd5e1"/>
+                  <!-- Contact Solder Point -->
+                  <path d="M 130 108 Q 140 114 150 108 Z" fill="#334155"/>
+                  <!-- Spec Text -->
+                  <text x="140" y="84" fill="#0f172a" font-size="8" font-family="monospace" font-weight="bold" text-anchor="middle">12V 21W</text>
+                  <text x="140" y="96" fill="#1e293b" font-size="6" font-family="monospace" text-anchor="middle">BA15s / 1156</text>
+                </svg>
               </div>
               <div class="comp-body">
-                <div class="comp-title">12V Dome Bulbs / LEDs</div>
-                <div class="comp-meta">Illumination • BA15s / 1156 Clusters</div>
-                <div class="comp-desc">Standard Dalek dome lamps. Connected to 12V (+) battery rail and switched to ground via the N-Channel MOSFET.</div>
+                <div class="comp-title">12V Dome Lights (Bulb / LED)</div>
+                <div class="comp-meta">Dome Visuals • Incandescent or LED</div>
+                <div class="comp-desc">Standard automotive single-contact lamps or LED corn-clusters. Connected across 12V battery (+) and MOSFET Drain.</div>
                 <div class="comp-footer">
-                  <span class="comp-price">~£4.00</span>
+                  <span class="comp-price">~£4.50</span>
                   <span class="comp-src">Halfords / Amazon UK</span>
                 </div>
               </div>
             </div>
+
           </div>
-
-          <div class="callout-warning">
-            <strong>CRITICAL MOSFET SPECIFICATION:</strong>
-            Standard power MOSFETs like the popular <em>IRF540N</em> require a 10V gate charge to fully saturate. Triggering an IRF540N with the Pi's 3.3V GPIO will result in high internal resistance, overheating, and dim dome lights. Ensure you order a <strong>Logic-Level MOSFET module</strong> (e.g. <strong>LR7843</strong> or <strong>D4184</strong>) which fully opens with 3.3V logic signals.
-          </div>
-
-          <div class="panel-nav-footer">
-            <span></span>
-            <button class="step-btn" onclick="switchTab('tab-dietpi')">NEXT: 02 // DIETPI &amp; SSH SETUP →</button>
-          </div>
-        </div>
-
-        <!-- ================= TAB 02: DIETPI & SSH SETUP ================= -->
-        <div id="tab-dietpi" class="tab-panel">
-          <h2 class="dossier-header">DietPi Operating System &amp; Headless Setup</h2>
-          <div class="dossier-sub">High-efficiency OS install • Headless Wi-Fi automation • SSH terminal access</div>
-
-          <p>
-            We use <strong>DietPi</strong> instead of standard Raspberry Pi OS. DietPi operates with a RAM footprint of less than 40MB, completely eliminates desktop background bloat, and allows the real-time audio callback thread to run jitter-free on the Pi Zero 2 W.
-          </p>
-
-          <h3 class="section-header">Step 1: Download &amp; Flash the OS</h3>
-          <ol>
-            <li>Download the official <strong>Raspberry Pi Imager</strong> on your PC or Mac.</li>
-            <li>Download the <strong>DietPi ARMv8 64-bit image for Raspberry Pi Zero 2 W</strong> from <a href="https://dietpi.com" target="_blank" style="color:var(--tw-cyan);">dietpi.com</a>.</li>
-            <li>In Raspberry Pi Imager:
-              <ul>
-                <li><strong>Operating System:</strong> Choose <em>Use custom</em> and select your downloaded <code>DietPi_RPi-ARMv8-Bookworm.img.xz</code>.</li>
-                <li><strong>Storage:</strong> Select your MicroSD card.</li>
-                <li>Click <strong>WRITE</strong>.</li>
-              </ul>
-            </li>
-          </ol>
-
-          <h3 class="section-header">Step 2: Headless Wi-Fi &amp; Credentials Pre-Configuration</h3>
-          <p>Before ejecting the flashed MicroSD card from your computer, open its boot partition in File Explorer / Finder:</p>
-          <ol>
-            <li>Open the file named <strong><code>dietpi.txt</code></strong> in a text editor (e.g., Notepad or VS Code).</li>
-            <li>Find and modify the following values to enable headless Wi-Fi setup on first boot:
-              <div class="code-container">
-                <div class="code-header"><span>dietpi.txt</span><button class="copy-btn" onclick="copyText(this)">Copy</button></div>
-                <pre>AUTO_SETUP_NET_WIFI_ENABLED=1
-AUTO_SETUP_AUTOMATED=1</pre>
-              </div>
-            </li>
-            <li>Open <strong><code>dietpi-wifi.txt</code></strong> in the same directory and enter your home broadband Wi-Fi credentials:
-              <div class="code-container">
-                <div class="code-header"><span>dietpi-wifi.txt</span><button class="copy-btn" onclick="copyText(this)">Copy</button></div>
-                <pre>aWIFI_SSID[0]='Your_Home_WiFi_Name'
-aWIFI_KEY[0]='Your_Home_WiFi_Password'</pre>
-              </div>
-            </li>
-            <li>Save both files, eject the MicroSD card, and slot it into your Raspberry Pi Zero 2 W.</li>
-          </ol>
-
-          <h3 class="section-header">Step 3: Boot &amp; Connect via SSH</h3>
-          <ol>
-            <li>Power on the Pi Zero 2 W using the 5V power port. Wait approximately 2 minutes for DietPi to execute its automated first-boot filesystem expansion.</li>
-            <li>Open a terminal (macOS / Linux) or <strong>PowerShell / PuTTY</strong> (Windows) and run:
-              <div class="code-container">
-                <div class="code-header"><span>Terminal</span><button class="copy-btn" onclick="copyText(this)">Copy</button></div>
-                <pre>ssh root@dietpi.local</pre>
-              </div>
-              <em>(If <code>dietpi.local</code> does not resolve on your network, check your home router’s client list for the assigned IP address, e.g. <code>ssh root@192.168.1.XX</code>).</em>
-            </li>
-            <li>When prompted for the password, enter the default DietPi root password: <strong><code>dietpi</code></strong>.</li>
-            <li>Allow the automated setup wizard to complete its initial security update, reboot if prompted, and reconnect.</li>
-          </ol>
-
-          <div class="panel-nav-footer">
-            <button class="step-btn" onclick="switchTab('tab-overview')">← PREVIOUS: 01 // OVERVIEW</button>
-            <button class="step-btn" onclick="switchTab('tab-installer')">NEXT: 03 // INSTALL SCRIPT →</button>
-          </div>
-        </div>
-
-        <!-- ================= TAB 03: TURNKEY INSTALL SCRIPT ================= -->
-        <div id="tab-installer" class="tab-panel">
-          <h2 class="dossier-header">Turnkey Software Deployment</h2>
-          <div class="dossier-sub">Single-Paste Installation • Auto-synthesised SFX • Background Systemd Services</div>
-
-          <p>
-            The entire software suite—including system libraries, Python virtual environment, audio stream processing engine, auto-generated placeholder sound files, web control interface, and hardware PWM daemons—can be deployed with a single copy and paste.
-          </p>
-
-          <h3 class="section-header">Copy &amp; Paste into Raw SSH Terminal</h3>
-          <p>Copy the command block below and paste it directly into your SSH session logged in as <strong><code>root</code></strong>:</p>
-
-          <div class="code-container">
-            <div class="code-header"><span>Turnkey Installer (DietPi Root Terminal)</span><button class="copy-btn" onclick="copyText(this)">Copy Command</button></div>
-            <pre>bash -c "$(curl -fsSL https://raw.githubusercontent.com/paulshepmodels-rgb/schmaltzberg-archive/main/install-casmod.sh 2>/dev/null || cat << 'EOF'
-set -e
-echo "[TORCHWOOD] Deploying Casmod Dalek Voice Engine..."
-export DEBIAN_FRONTEND=noninteractive
-apt-get update
-apt-get install -y --no-install-recommends python3 python3-venv python3-pip libportaudio2 \
-    portaudio19-dev alsa-utils pigpio libcap2-bin curl dnsmasq hostapd wireless-tools
-
-INSTALL_DIR="/opt/casmod"
-mkdir -p "$INSTALL_DIR/sounds" "$INSTALL_DIR/templates"
-cd "$INSTALL_DIR"
-
-if [ ! -d "$INSTALL_DIR/venv" ]; then python3 -m venv "$INSTALL_DIR/venv"; fi
-"$INSTALL_DIR/venv/bin/pip" install --upgrade pip
-"$INSTALL_DIR/venv/bin/pip" install numpy scipy sounddevice flask gpiozero pigpio
-
-# Synthesize placeholder WAV sounds so system works out of the box
-"$INSTALL_DIR/venv/bin/python3" - << 'PY_GEN'
-import os, wave, math, struct
-sr, sounds_dir = 44100, "/opt/casmod/sounds"
-def make_wav(fn, smp):
-    with wave.open(os.path.join(sounds_dir, fn), 'w') as wf:
-        wf.setnchannels(1); wf.setsampwidth(2); wf.setframerate(sr)
-        wf.writeframes(struct.pack(f'<{len(smp)}h', *[int(max(-32767, min(32767, s * 32767))) for s in smp]))
-
-# Fire laser
-make_wav("fire.wav", [math.exp(-i/(sr*0.25)) * math.sin(2*math.pi*(2200*math.exp(-i/(sr*0.2))+60)*(i/sr)) for i in range(sr)])
-# Hover engine
-make_wav("hover.wav", [0.4*math.sin(2*math.pi*55*(i/sr)) + 0.2*math.sin(2*math.pi*110*(i/sr)) for i in range(sr*2)])
-# Heartbeat hum
-make_wav("heartbeat.wav", [math.exp(-( (i/sr)%0.8 )*12.0)*math.sin(2*math.pi*48*(i/sr)) if ((i/sr)%0.8)<0.3 else 0.0 for i in range(int(sr*1.6))])
-# Music ambient
-make_wav("music.wav", [(math.sin(2*math.pi*130.8*(i/sr)) + math.sin(2*math.pi*196.0*(i/sr))) * 0.2 for i in range(sr*4)])
-PY_GEN
-
-# Write engine
-cat << 'EOF_ENGINE' > "$INSTALL_DIR/casmod.py"
-import os, time, math, wave, logging, threading, numpy as np, sounddevice as sd
-from flask import Flask, render_template, request, jsonify
-from gpiozero import Button, PWMOutputDevice
-from gpiozero.pins.pigpio import PiGPIOFactory
-
-logging.basicConfig(level=logging.INFO, format='%(asctime)s [%(levelname)s] %(message)s')
-log = logging.getLogger('werkzeug'); log.setLevel(logging.ERROR)
-
-factory = PiGPIOFactory()
-dome_light = PWMOutputDevice(18, pin_factory=factory, frequency=1000)
-
-btn_fire, btn_hover = Button(17, pull_up=True, bounce_time=0.05), Button(27, pull_up=True, bounce_time=0.1)
-btn_heartbeat, btn_music = Button(22, pull_up=True, bounce_time=0.1), Button(23, pull_up=True, bounce_time=0.1)
-btn_preset = Button(24, pull_up=True, bounce_time=0.2)
-
-SAMPLE_RATE, BLOCK_SIZE = 44100, 256
-
-class AudioEngine:
-    def __init__(self):
-        self.ring_mod_freq, self.mic_gain, self.mod_depth = 30.0, 1.8, 1.0
-        self.resonance, self.output_volume = 0.3, 1.0
-        self.carrier_phase = 0.0
-        self.is_firing, self.hover_enabled, self.heartbeat_enabled, self.music_enabled = False, False, False, False
-        self.sfx_dir = "/opt/casmod/sounds"
-        self.sfx_fire, self.sfx_hover = self.load_wav('fire.wav'), self.load_wav('hover.wav')
-        self.sfx_heartbeat, self.sfx_music = self.load_wav('heartbeat.wav'), self.load_wav('music.wav')
-        self.f_idx, self.h_idx, self.hb_idx, self.m_idx = 0, 0, 0, 0
-        self.current_rms = 0.0
-
-    def load_wav(self, fn):
-        p = os.path.join(self.sfx_dir, fn)
-        if not os.path.exists(p): return np.zeros(0, dtype=np.float32)
-        try:
-            with wave.open(p, 'rb') as wf:
-                sr, n = wf.getframerate(), wf.getnframes()
-                a = np.frombuffer(wf.readframes(n), dtype=np.int16).astype(np.float32) / 32768.0
-                if wf.getnchannels() == 2: a = a.reshape(-1, 2).mean(axis=1)
-                if sr != SAMPLE_RATE:
-                    a = np.interp(np.linspace(0, len(a), int(len(a)*(SAMPLE_RATE/sr)), endpoint=False), np.arange(len(a)), a).astype(np.float32)
-                return a
-        except Exception: return np.zeros(0, dtype=np.float32)
-
-    def audio_callback(self, indata, outdata, frames, time_info, status):
-        mic = indata[:, 0] * self.mic_gain
-        if self.is_firing: mic = np.zeros_like(mic)
-        t = (self.carrier_phase + np.arange(frames)) / SAMPLE_RATE
-        carrier = np.sin(2.0 * math.pi * self.ring_mod_freq * t)
-        self.carrier_phase = (self.carrier_phase + frames) % SAMPLE_RATE
-
-        modulated = (1.0 - self.mod_depth) * mic + self.mod_depth * (mic * carrier)
-        if self.resonance > 0.0: modulated = np.tanh(modulated * (1.0 + self.resonance * 2.0))
-        out = modulated.copy()
-
-        if self.is_firing and len(self.sfx_fire) > 0:
-            ck = min(frames, len(self.sfx_fire) - self.f_idx)
-            out[:ck] += self.sfx_fire[self.f_idx:self.f_idx+ck]
-            self.f_idx += ck
-            if self.f_idx >= len(self.sfx_fire): self.is_firing = False
-
-        def loop_mix(sfx, idx, vol):
-            if len(sfx) == 0: return idx
-            res, filled = np.zeros(frames, dtype=np.float32), 0
-            while filled < frames:
-                take = min(frames - filled, len(sfx) - idx)
-                res[filled:filled+take] = sfx[idx:idx+take]
-                filled += take; idx = (idx + take) % len(sfx)
-            out[:] += res * vol; return idx
-
-        if self.hover_enabled: self.h_idx = loop_mix(self.sfx_hover, self.h_idx, 0.45)
-        if self.heartbeat_enabled: self.hb_idx = loop_mix(self.sfx_heartbeat, self.hb_idx, 0.35)
-        if self.music_enabled: self.m_idx = loop_mix(self.sfx_music, self.m_idx, 0.40)
-
-        out *= self.output_volume
-        np.clip(out, -1.0, 1.0, out=out)
-        self.current_rms = np.sqrt(np.mean(out**2))
-        outdata[:, 0] = out
-
-eng = AudioEngine()
-
-def light_loop():
-    while True:
-        r = eng.current_rms
-        dome_light.value = min(1.0, math.pow(max(0.0, (r - 0.02) * 3.5), 1.2)) if r >= 0.02 else 0.0
-        time.sleep(0.016)
-
-btn_fire.when_pressed = lambda: setattr(eng, 'is_firing', True) or setattr(eng, 'f_idx', 0)
-btn_hover.when_pressed = lambda: setattr(eng, 'hover_enabled', not eng.hover_enabled)
-btn_heartbeat.when_pressed = lambda: setattr(eng, 'heartbeat_enabled', not eng.heartbeat_enabled)
-btn_music.when_pressed = lambda: setattr(eng, 'music_enabled', not eng.music_enabled)
-
-P_LIST = [{"f":30.0,"g":1.8,"r":0.2},{"f":28.0,"g":2.0,"r":0.35},{"f":37.0,"g":1.9,"r":0.3},{"f":45.0,"g":2.2,"r":0.4},{"f":52.0,"g":2.4,"r":0.5}]
-p_idx = 0
-def next_preset():
-    global p_idx
-    p_idx = (p_idx + 1) % len(P_LIST)
-    eng.ring_mod_freq, eng.mic_gain, eng.resonance = P_LIST[p_idx]["f"], P_LIST[p_idx]["g"], P_LIST[p_idx]["r"]
-btn_preset.when_pressed = next_preset
-
-app = Flask(__name__)
-@app.route('/')
-def idx(): return render_template('index.html')
-@app.route('/api/status')
-def st(): return jsonify({"freq":eng.ring_mod_freq,"mic_gain":eng.mic_gain,"resonance":eng.resonance,"output_volume":eng.output_volume,"hover":eng.hover_enabled,"heartbeat":eng.heartbeat_enabled,"music":eng.music_enabled})
-@app.route('/api/set', methods=['POST'])
-def sp():
-    d = request.json
-    for k, v in d.items():
-        if hasattr(eng, k): setattr(eng, k, float(v))
-    return jsonify({"status":"ok"})
-@app.route('/api/trigger', methods=['POST'])
-def tr():
-    a = request.json.get("action")
-    if a=="fire": eng.is_firing, eng.f_idx = True, 0
-    elif a=="hover": eng.hover_enabled = not eng.hover_enabled
-    elif a=="heartbeat": eng.heartbeat_enabled = not eng.heartbeat_enabled
-    elif a=="music": eng.music_enabled = not eng.music_enabled
-    return jsonify({"status":"ok"})
-
-if __name__ == '__main__':
-    threading.Thread(target=light_loop, daemon=True).start()
-    u_in, u_out = None, None
-    for i, d in enumerate(sd.query_devices()):
-        if "USB" in d['name']:
-            if d['max_input_channels'] > 0 and u_in is None: u_in = i
-            if d['max_output_channels'] > 0 and u_out is None: u_out = i
-    stream = sd.Stream(device=(u_in, u_out), samplerate=SAMPLE_RATE, blocksize=BLOCK_SIZE, channels=1, dtype=np.float32, callback=eng.audio_callback)
-    with stream: app.run(host='0.0.0.0', port=80, debug=False, use_reloader=False)
-EOF_ENGINE
-
-# Set up Access Point Helper
-cat << 'EOF_AP' > /usr/local/bin/casmod-ap
-#!/bin/bash
-if [ "$1" == "on" ]; then
-    rfkill unblock wifi 2>/dev/null || true
-    ip addr flush dev wlan0
-    ip addr add 192.168.4.1/24 dev wlan0
-    ip link set wlan0 up
-    cat << 'EOF_H' > /tmp/casmod_hostapd.conf
-interface=wlan0
-driver=nl80211
-ssid=Casmod-Dalek
-hw_mode=g
-channel=7
-wpa=2
-wpa_passphrase=exterminate
-wpa_key_mgmt=WPA-PSK
-rsn_pairwise=CCMP
-EOF_H
-    hostapd -B /tmp/casmod_hostapd.conf
-    dnsmasq --no-daemon --interface=wlan0 --dhcp-range=192.168.4.50,192.168.4.150,255.255.255.0,12h &
-    echo "Casmod Standalone AP Active: SSID 'Casmod-Dalek' (Pass: exterminate) -> http://192.168.4.1"
-elif [ "$1" == "off" ]; then
-    killall hostapd dnsmasq 2>/dev/null || true
-    systemctl restart networking 2>/dev/null || true
-    echo "Hotspot deactivated."
-else
-    echo "Usage: casmod-ap [on|off]"
-fi
-EOF_AP
-chmod +x /usr/local/bin/casmod-ap
-
-# Services
-systemctl enable --now pigpiod
-cat << 'EOF_S' > /etc/systemd/system/casmod.service
-[Unit]
-Description=Casmod Dalek Voice Modulator
-After=network.target sound.target pigpiod.service
-Requires=pigpiod.service
-
-[Service]
-Type=simple
-User=root
-WorkingDirectory=/opt/casmod
-ExecStart=/opt/casmod/venv/bin/python3 /opt/casmod/casmod.py
-Restart=always
-RestartSec=2
-
-[Install]
-WantedBy=multi-user.target
-EOF_S
-
-systemctl daemon-reload
-systemctl enable --now casmod.service
-echo "[TORCHWOOD] Installation Complete! Connect to: http://$(hostname -I | awk '{print $1}')"
-EOF
-)"</pre>
-          </div>
-
-          <p>Once the script prints <code>[TORCHWOOD] Installation Complete!</code>, the service is running in the background and will start automatically every time you power on the Dalek.</p>
-
-          <div class="panel-nav-footer">
-            <button class="step-btn" onclick="switchTab('tab-dietpi')">← PREVIOUS: 02 // DIETPI &amp; SSH</button>
-            <button class="step-btn" onclick="switchTab('tab-sounds')">NEXT: 04 // SFX FILE DEPLOYMENT →</button>
-          </div>
-        </div>
-
-        <!-- ================= TAB 04: SFX FILE DEPLOYMENT ================= -->
-        <div id="tab-sounds" class="tab-panel">
-          <h2 class="dossier-header">Custom Sound File Deployment</h2>
-          <div class="dossier-sub">Replacing auto-synthesised sounds • Audio format specifications • SFTP file transfer</div>
-
-          <p>
-            The turnkey installer automatically synthesises 4 basic Dalek test tones so you can test switches immediately without copying files. 
-            When you are ready to upload authentic BBC Dalek audio clips (laser blasts, hover engine loops, etc.), follow these steps:
-          </p>
-
-          <h3 class="section-header">Audio File Standards</h3>
-          <p>All replacement audio files must strictly adhere to the following specifications:</p>
-          <ul>
-            <li><strong>Container:</strong> <code>.wav</code> (Waveform Audio)</li>
-            <li><strong>Bit Depth:</strong> 16-bit Signed PCM</li>
-            <li><strong>Sample Rate:</strong> 44,100 Hz (44.1 kHz)</li>
-            <li><strong>Channels:</strong> Mono or Stereo (stereo is automatically mixed down to mono by the engine)</li>
-          </ul>
-
-          <h3 class="section-header">Target Filenames &amp; Directory</h3>
-          <p>Audio files must be placed directly into <strong><code>/opt/casmod/sounds/</code></strong> with the exact naming below:</p>
-          <table class="tech-table">
-            <thead>
-              <tr>
-                <th>Target File</th>
-                <th>Triggered By</th>
-                <th>Behaviour</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><code>fire.wav</code></td>
-                <td>Switch 1 (GPIO 17) or Web UI</td>
-                <td>Plays one-shot; <strong>instantly ducks operator mic to 0%</strong> and pulses lights to the weapon burst.</td>
-              </tr>
-              <tr>
-                <td><code>hover.wav</code></td>
-                <td>Switch 2 (GPIO 27) or Web UI</td>
-                <td>Smooth looping engine hum mixed at 45% background volume.</td>
-              </tr>
-              <tr>
-                <td><code>heartbeat.wav</code></td>
-                <td>Switch 3 (GPIO 22) or Web UI</td>
-                <td>Looping Dalek creature mutant pulse mixed at 35% background volume.</td>
-              </tr>
-              <tr>
-                <td><code>music.wav</code></td>
-                <td>Switch 4 (GPIO 23) or Web UI</td>
-                <td>Looping background music/ambiance track mixed at 40% volume.</td>
-              </tr>
-            </tbody>
-          </table>
-
-          <h3 class="section-header">Transferring Files via SFTP (FileZilla or WinSCP)</h3>
-          <ol>
-            <li>Download and launch <a href="https://filezilla-project.org/" target="_blank" style="color:var(--tw-cyan);">FileZilla</a> or <a href="https://winscp.net/" target="_blank" style="color:var(--tw-cyan);">WinSCP</a> on your PC/Mac.</li>
-            <li>Connect using the following parameters:
-              <ul>
-                <li><strong>Protocol:</strong> SFTP (SSH File Transfer Protocol)</li>
-                <li><strong>Host:</strong> <code>dietpi.local</code> (or your Pi’s IP address)</li>
-                <li><strong>Username:</strong> <code>root</code></li>
-                <li><strong>Password:</strong> <code>dietpi</code> (or your custom password)</li>
-                <li><strong>Port:</strong> <code>22</code></li>
-              </ul>
-            </li>
-            <li>In the remote directory pane, navigate to: <strong><code>/opt/casmod/sounds/</code></strong>.</li>
-            <li>Drag and drop your custom <code>fire.wav</code>, <code>hover.wav</code>, etc. into the folder, overwriting the placeholders.</li>
-            <li>In your SSH terminal, restart the voice engine to load the new files into memory:
-              <div class="code-container">
-                <div class="code-header"><span>Terminal</span><button class="copy-btn" onclick="copyText(this)">Copy</button></div>
-                <pre>systemctl restart casmod.service</pre>
-              </div>
-            </li>
-          </ol>
-
-          <div class="panel-nav-footer">
-            <button class="step-btn" onclick="switchTab('tab-installer')">← PREVIOUS: 03 // INSTALL SCRIPT</button>
-            <button class="step-btn" onclick="switchTab('tab-hardware')">NEXT: 05 // AUDIO &amp; MOSFET WIRING →</button>
-          </div>
-        </div>
-
-        <!-- ================= TAB 05: AUDIO & MOSFET WIRING ================= -->
-        <div id="tab-hardware" class="tab-panel">
-          <h2 class="dossier-header">Audio &amp; MOSFET Hardware Integration</h2>
-          <div class="dossier-sub">USB Audio Card • 12V Amplifier Board • 12V MOSFET Dome Light Dimmer • Full Schematics</div>
-
-          <p>
-            This section covers connecting your sound input/output, wiring the logic-level MOSFET to switch the 12V dome lamps, and configuring ALSA gain levels.
-          </p>
-
-          <h3 class="section-header">Complete System Interconnect Schematic</h3>
-          <div class="schematic-box">
-+-------------------------------------------------------------------------------------------------+
-|                                     12V MAIN DALEK BATTERY                                      |
-+-------------------------------------------------------------------------------------------------+
-    | (+) 12V POSITIVE (Fused 5A)                                    | (-) 12V COMMON GROUND
-    |                                                                |
-    +-----> [12V-to-5V Buck Converter] ---> (5V/GND) Pi Zero 2 W     |
-    |                                                                |
-    +-----> (+) 12V Audio Amplifier VCC -> (-) Amp Ground -----------+
-    |                                                                |
-    +-----> (+) 12V Dome Lights                                      |
-                 |                                                   |
-                 | (-) RETURN (Cold side of bulbs)                   |
-                 v                                                   |
-          [MOSFET DRAIN / LOAD-]                                     |
-          [MOSFET SOURCE / POWER GND] -------------------------------+  <-- COMMON GROUND REFERENCE
-                 ^
-                 | (GATE / SIG PIN)
-                 +---------------------- Pi GPIO 18 (Pin 12) [Hardware PWM0]
-                 | (SIGNAL GND)
-                 +---------------------- Pi GND (Pin 14)
-
-  Raspberry Pi Micro-USB Data Port ---> USB OTG Shim ---> [USB Sound Card]
-                                                               |-- MIC IN  <--- Operator Headset Mic
-                                                               +-- LINE OUT ---> [12V Audio Amp] ---> Dalek Speaker
-          </div>
-
-          <div class="callout-warning">
-            <strong>CRITICAL: COMMON GROUND REFERENCE:</strong>
-            You <strong>must</strong> link the Raspberry Pi’s Ground (Pins 6, 9, 14, or 20) with the 12V Battery Negative / Ground. Without a shared common ground, the 3.3V gate signal cannot establish a voltage differential with the MOSFET source, preventing the lights from switching.
-          </div>
-
-          <h3 class="section-header">Raspberry Pi 40-Pin Header Connections</h3>
-          <table class="tech-table">
-            <thead>
-              <tr>
-                <th>Physical Pin</th>
-                <th>GPIO Number</th>
-                <th>Connected Component</th>
-                <th>Functional Logic</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><strong>Pin 12</strong></td>
-                <td>GPIO 18</td>
-                <td>MOSFET Gate / SIG Terminal</td>
-                <td>1000 Hz Hardware PWM output (Speech Envelope &amp; Gun Sync)</td>
-              </tr>
-              <tr>
-                <td><strong>Pin 14</strong></td>
-                <td>GND</td>
-                <td>MOSFET Signal Ground (-)</td>
-                <td>Reference Ground (Tied to 12V Battery Negative)</td>
-              </tr>
-              <tr>
-                <td><strong>Pin 11</strong></td>
-                <td>GPIO 17</td>
-                <td>Switch 1 (FIRE LASER)</td>
-                <td>Active LOW (Internal pull-up enabled, shorts to GND)</td>
-              </tr>
-              <tr>
-                <td><strong>Pin 13</strong></td>
-                <td>GPIO 27</td>
-                <td>Switch 2 (HOVER ENGINE)</td>
-                <td>Active LOW toggle (Short to GND toggles engine loop)</td>
-              </tr>
-              <tr>
-                <td><strong>Pin 15</strong></td>
-                <td>GPIO 22</td>
-                <td>Switch 3 (HEARTBEAT)</td>
-                <td>Active LOW toggle (Short to GND toggles mutant pulse)</td>
-              </tr>
-              <tr>
-                <td><strong>Pin 16</strong></td>
-                <td>GPIO 23</td>
-                <td>Switch 4 (MUSIC AMBIANCE)</td>
-                <td>Active LOW toggle (Short to GND toggles backing audio)</td>
-              </tr>
-              <tr>
-                <td><strong>Pin 18</strong></td>
-                <td>GPIO 24</td>
-                <td>Switch 5 (VOICE PRESET)</td>
-                <td>Active LOW cycle (Cycles: 1963 -> 1975 -> 37Hz -> 1985 -> Supreme)</td>
-              </tr>
-              <tr>
-                <td><strong>Pin 6, 9, 20</strong></td>
-                <td>GND</td>
-                <td>Common Switch Ground Rail</td>
-                <td>Daisy-chain to one side of all momentary switches</td>
-              </tr>
-            </tbody>
-          </table>
-
-          <h3 class="section-header">Microphone &amp; ALSA Soundcard Gain Calibration</h3>
-          <p>
-            Plug your USB audio adapter into the Pi Zero 2 W’s micro-USB OTG port. Ensure you plug into the <strong>middle micro-USB data port</strong>, not the outer power-only port.
-          </p>
-          <ol>
-            <li>In your SSH terminal, verify the system recognises the soundcard:
-              <div class="code-container">
-                <div class="code-header"><span>Terminal</span><button class="copy-btn" onclick="copyText(this)">Copy</button></div>
-                <pre>cat /proc/asound/cards</pre>
-              </div>
-            </li>
-            <li>Open the ALSA mixer terminal utility:
-              <div class="code-container">
-                <div class="code-header"><span>Terminal</span><button class="copy-btn" onclick="copyText(this)">Copy</button></div>
-                <pre>alsamixer</pre>
-              </div>
-            </li>
-            <li>Press <strong>F6</strong> to choose your USB sound card.</li>
-            <li>Press <strong>F4</strong> to switch to <em>Capture</em> settings. Set microphone capture volume to around <strong>75%</strong> to ensure sufficient voice dynamics without analog clipping.</li>
-            <li>Press <strong>Esc</strong> to save and exit.</li>
-          </ol>
-
-          <h3 class="section-header">Bench Testing the MOSFET &amp; Lights</h3>
-          <p>Before installing the board inside your Dalek dome, execute this quick hardware validation check:</p>
-          <ol>
-            <li>Power the Pi and connect a 12V bulb across 12V (+) and MOSFET Drain (-).</li>
-            <li>In your SSH session, run Python to manually force the MOSFET gate high:
-              <div class="code-container">
-                <div class="code-header"><span>Terminal</span><button class="copy-btn" onclick="copyText(this)">Copy</button></div>
-                <pre>python3 -c "import pigpio, time; pi = pigpio.pi(); pi.write(18, 1); time.sleep(3); pi.write(18, 0)"</pre>
-              </div>
-            </li>
-            <li>The dome bulb will illuminate for 3 seconds and turn off. If it remains dark, verify that the 12V battery ground is connected directly to the Pi ground rail.</li>
-          </ol>
-
-          <div class="panel-nav-footer">
-            <button class="step-btn" onclick="switchTab('tab-sounds')">← PREVIOUS: 04 // SFX DEPLOYMENT</button>
-            <button class="step-btn" onclick="switchTab('tab-tuning')">NEXT: 06 // SWITCHES &amp; WEB HOTSPOT →</button>
-          </div>
-        </div>
-
-        <!-- ================= TAB 06: TUNING & WEB HOTSPOT ================= -->
-        <div id="tab-tuning" class="tab-panel">
-          <h2 class="dossier-header">Voice Tuning &amp; Mobile Hotspot Calibration</h2>
-          <div class="dossier-sub">Standalone Dalek Wi-Fi Hotspot • Mobile UI Access • Voice Eras &amp; Frequency Guide</div>
-
-          <h3 class="section-header">Activating the Dalek Hotspot for Field Conventions</h3>
-          <p>
-            When taking your Dalek out to conventions or troopings away from your home Wi-Fi network, activate the standalone Access Point mode. 
-            This allows you to tune the voice parameters from inside the prop using any mobile browser:
-          </p>
-          <div class="code-container">
-            <div class="code-header"><span>Terminal</span><button class="copy-btn" onclick="copyText(this)">Copy</button></div>
-            <pre>casmod-ap on</pre>
-          </div>
-
-          <p><strong>To connect from your phone or tablet:</strong></p>
-          <ol>
-            <li>Open Wi-Fi settings on your phone and connect to SSID: <strong><code>Casmod-Dalek</code></strong></li>
-            <li>Wi-Fi Password: <strong><code>exterminate</code></strong></li>
-            <li>Open Safari or Chrome and navigate to: <strong><code>http://192.168.4.1</code></strong></li>
-          </ol>
-          <p><em>(When returning home to your broadband Wi-Fi, run <code>casmod-ap off</code> to restore standard client networking).</em></p>
-
-          <h3 class="section-header">Historical Dalek Ring Modulator Carrier Frequencies</h3>
-          <table class="tech-table">
-            <thead>
-              <tr>
-                <th>Era / Preset Name</th>
-                <th>Carrier Freq</th>
-                <th>Mic Pre-Gain</th>
-                <th>Casing Resonance</th>
-                <th>Acoustic Character</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><strong>1963 Classic</strong></td>
-                <td>30.0 Hz</td>
-                <td>1.8x</td>
-                <td>0.20</td>
-                <td>Clean, distinct BBC Radiophonic Workshop ring modulation. Highly legible.</td>
-              </tr>
-              <tr>
-                <td><strong>1975 Genesis</strong></td>
-                <td>28.0 Hz</td>
-                <td>2.0x</td>
-                <td>0.35</td>
-                <td>Darker, growling undertone with moderate metallic casing saturation.</td>
-              </tr>
-              <tr>
-                <td><strong>Stronginthearm</strong></td>
-                <td>37.0 Hz</td>
-                <td>1.9x</td>
-                <td>0.30</td>
-                <td>Custom crossover frequency balancing classic 1988 Imperials and Time War tone.</td>
-              </tr>
-              <tr>
-                <td><strong>1985 Revelation</strong></td>
-                <td>45.0 Hz</td>
-                <td>2.2x</td>
-                <td>0.40</td>
-                <td>Fast, aggressive, high-pitch electronic warble.</td>
-              </tr>
-              <tr>
-                <td><strong>Supreme Dalek</strong></td>
-                <td>52.0 Hz</td>
-                <td>2.4x</td>
-                <td>0.50</td>
-                <td>Deep, authoritative metallic snarl with heavy soft-clipping resonance.</td>
-              </tr>
-            </tbody>
-          </table>
-
-          <h3 class="section-header">Live Service Troubleshooting &amp; Monitoring</h3>
-          <p>To inspect real-time audio callback statistics, RMS levels, or switch trigger logs, run:</p>
-          <div class="code-container">
-            <div class="code-header"><span>Terminal</span><button class="copy-btn" onclick="copyText(this)">Copy</button></div>
-            <pre>journalctl -u casmod.service -f</pre>
-          </div>
-
-          <div class="panel-nav-footer">
-            <button class="step-btn" onclick="switchTab('tab-hardware')">← PREVIOUS: 05 // AUDIO &amp; MOSFET</button>
-            <button class="step-btn" onclick="switchTab('tab-overview')">RETURN TO TOP // 01 OVERVIEW ↺</button>
-          </div>
-        </div>
-
-      </div>
-    </div>
-  </div>
-</div>
-
-<script>
-(function() {
-  /* =======================================================================
-     1. ANIMATED TORCHWOOD HUB SWIRLING ENERGY RIBBONS
-     ======================================================================= */
-  const canvas = document.getElementById("hubBgCanvas");
-  const ctx = canvas.getContext("2d");
-  let w = 0, h = 0, t = 0;
-
-  function resize() {
-    w = canvas.width = Math.max(320, Math.floor(window.innerWidth * 0.75));
-    h = canvas.height = Math.max(320, Math.floor(window.innerHeight * 0.75));
-  }
-  window.addEventListener("resize", resize, false);
-  resize();
-
-  const ribbons = [
-    { vert: false, frac: 0.22, amp: 44, freq: 0.0055, speed: 0.82, phase: 0.0 },
-    { vert: false, frac: 0.45, amp: 58, freq: 0.0042, speed: -0.65, phase: 1.8 },
-    { vert: false, frac: 0.68, amp: 50, freq: 0.0060, speed: 0.70, phase: 3.2 },
-    { vert: false, frac: 0.85, amp: 38, freq: 0.0048, speed: -0.88, phase: 4.5 },
-    { vert: true,  frac: 0.12, amp: 30, freq: 0.0065, speed: 1.00, phase: 0.9 },
-    { vert: true,  frac: 0.88, amp: 32, freq: 0.0055, speed: 0.85, phase: 3.8 }
-  ];
-
-  function draw() {
-    ctx.clearRect(0, 0, w, h);
-    ctx.globalCompositeOperation = "lighter";
-
-    const grad = ctx.createRadialGradient(w * 0.5, h * 0.4, 10, w * 0.5, h * 0.4, w * 0.6);
-    grad.addColorStop(0, "rgba(56, 189, 248, 0.14)");
-    grad.addColorStop(0.6, "rgba(14, 165, 233, 0.04)");
-    grad.addColorStop(1, "rgba(0, 0, 0, 0)");
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.arc(w * 0.5, h * 0.4, w * 0.6, 0, Math.PI * 2);
-    ctx.fill();
-
-    for (let r of ribbons) {
-      ctx.beginPath();
-      if (r.vert) {
-        const bx = r.frac * w;
-        for (let y = -10; y <= h + 10; y += 14) {
-          const x = bx + Math.sin(y * r.freq + t * r.speed + r.phase) * r.amp;
-          if (y === -10) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-        }
-      } else {
-        const by = r.frac * h;
-        for (let x = -10; x <= w + 10; x += 14) {
-          const y = by + Math.sin(x * r.freq + t * r.speed + r.phase) * r.amp;
-          if (x === -10) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-        }
-      }
-      ctx.lineWidth = 14;
-      ctx.strokeStyle = "rgba(14, 165, 233, 0.07)";
-      ctx.stroke();
-
-      ctx.lineWidth = 4;
-      ctx.strokeStyle = "rgba(56, 189, 248, 0.22)";
-      ctx.stroke();
-
-      ctx.lineWidth = 1.2;
-      ctx.strokeStyle = "rgba(186, 230, 253, 0.55)";
-      ctx.stroke();
-    }
-
-    ctx.globalCompositeOperation = "source-over";
-    t += 0.015;
-    requestAnimationFrame(draw);
-  }
-  draw();
-
-  /* =======================================================================
-     2. TORCHWOOD HEXAGONAL 'T' LOGO BUILDER
-     ======================================================================= */
-  function buildTorchwoodHex(svgEl, fill, stroke) {
-    const R = 6.8;
-    const dx = 1.5 * R;
-    const dy = Math.sqrt(3) * R;
-    const cells = [
-      [-2, 0], [-1, 0], [0, 0], [1, 0], [2, 0],
-      [-1, 1], [0, 1], [1, 1],
-      [-1, 2], [0, 2], [1, 2],
-      [0, 3]
-    ];
-    let html = "";
-    for (let c of cells) {
-      const cx = c[0] * dx;
-      const cy = (c[1] + (Math.abs(c[0]) % 2) * 0.5) * dy;
-      let pts = [];
-      for (let i = 0; i < 6; i++) {
-        let a = (Math.PI / 3) * i;
-        pts.push((cx + R * Math.cos(a)).toFixed(2) + "," + (cy + R * Math.sin(a)).toFixed(2));
-      }
-      html += `<polygon points="${pts.join(' ')}" fill="${fill}" stroke="${stroke}" stroke-width="1.4" stroke-linejoin="round" />`;
-    }
-    svgEl.innerHTML = html;
-  }
-  buildTorchwoodHex(document.getElementById("topLogo"), "rgba(56, 189, 248, 0.2)", "#38bdf8");
-
-  /* =======================================================================
-     3. WEB AUDIO INTERFACE BLEEPS
-     ======================================================================= */
-  let audioEnabled = true;
-  let audioCtx = null;
-
-  window.playBleep = function(freq, dur) {
-    if (!audioEnabled) return;
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return;
-    if (!audioCtx) audioCtx = new AC();
-    if (audioCtx.state === "suspended") audioCtx.resume();
-    const osc = audioCtx.createOscillator();
-    const g = audioCtx.createGain();
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-    g.gain.setValueAtTime(0.04, audioCtx.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
-    osc.connect(g);
-    g.connect(audioCtx.destination);
-    osc.start();
-    osc.stop(audioCtx.currentTime + dur);
-  };
-
-  document.getElementById("soundToggle").addEventListener("click", function() {
-    audioEnabled = !audioEnabled;
-    this.textContent = audioEnabled ? "AUDIO: ON" : "AUDIO: OFF";
-    if (audioEnabled) playBleep(980, 0.08);
-  });
-
-  /* =======================================================================
-     4. TABS & INNER SCROLLBAR SYNCHRONISATION
-     ======================================================================= */
-  const innerPane = document.getElementById("innerPane");
-  const scrollThumb = document.getElementById("scrollThumb");
-  const rail = document.querySelector(".tw-scrollbar-rail");
-
-  function syncScroll() {
-    const pad = 24;
-    const trackH = rail.clientHeight - pad * 2;
-    if (trackH <= 20) return;
-    const sH = innerPane.scrollHeight;
-    const cH = innerPane.clientHeight;
-    if (sH <= cH + 2) {
-      scrollThumb.style.height = trackH + "px";
-      scrollThumb.style.top = pad + "px";
-      return;
-    }
-    const tH = Math.max(26, Math.floor(trackH * (cH / sH)));
-    const ratio = innerPane.scrollTop / (sH - cH);
-    scrollThumb.style.height = tH + "px";
-    scrollThumb.style.top = (pad + (trackH - tH) * ratio) + "px";
-  }
-
-  innerPane.addEventListener("scroll", syncScroll);
-  window.addEventListener("resize", syncScroll);
-  setTimeout(syncScroll, 80);
-
-  document.getElementById("scrollUpBtn").addEventListener("click", () => {
-    innerPane.scrollTop -= 160;
-    playBleep(850, 0.04);
-  });
-  document.getElementById("scrollDownBtn").addEventListener("click", () => {
-    innerPane.scrollTop += 160;
-    playBleep(700, 0.04);
-  });
-
-  window.switchTab = function(targetId) {
-    playBleep(1100, 0.06);
-    document.querySelectorAll(".nav-tab").forEach(t => {
-      t.classList.toggle("active", t.dataset.tab === targetId);
-    });
-    document.querySelectorAll(".tab-panel").forEach(p => {
-      p.classList.toggle("active", p.id === targetId);
-    });
-    innerPane.scrollTop = 0;
-    setTimeout(syncScroll, 60);
-  };
-
-  document.querySelectorAll(".nav-tab").forEach(tab => {
-    tab.addEventListener("click", function() {
-      switchTab(this.dataset.tab);
-    });
-  });
-
-  /* =======================================================================
-     5. STATUS TICKER ROTATION
-     ======================================================================= */
-  const ticker = document.getElementById("statusTicker");
-  const lines = [
-    "STATUS: Live / Examining ALSA sound stream...",
-    "STATUS: Live / Carrier 30 Hz locked on GPIO 18...",
-    "STATUS: Live / Standalone AP ready: Casmod-Dalek...",
-    "STATUS: Live / 12V MOSFET gate response nominal..."
-  ];
-  let lIdx = 0;
-  setInterval(() => {
-    lIdx = (lIdx + 1) % lines.length;
-    ticker.textContent = lines[lIdx];
-  }, 6000);
-
-})();
-
-function copyText(btn) {
-  const container = btn.closest(".code-container");
-  const code = container.querySelector("pre").innerText;
-  navigator.clipboard.writeText(code).then(() => {
-    const orig = btn.innerText;
-    btn.innerText = "COPIED!";
-    window.playBleep && window.playBleep(1300, 0.08);
-    setTimeout(() => { btn.innerText = orig; }, 2000);
-  });
-}
-</script>
-</body>
-</html>
