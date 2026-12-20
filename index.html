@@ -599,7 +599,7 @@
           <div class="dossier-sub">Platform: Raspberry Pi Zero 2 W • Output: 12V MOSFET Dome Lights • Real-time Software Ring Modulator</div>
 
           <p>
-            The <strong>Casmod Voice Modulator</strong> provides a budget, low-cost method of building a powerful voice modulator and lighting controller for your Dalek project. Built around the accessible Raspberry Pi Zero 2 W, it brings real-time 44.1kHz digital ring modulation, casing resonance, sound effect triggers, and speech-synchronised dome light control into an affordable all-in-one build.
+            The <strong>Casmod Voice Modulator</strong> provides a budget, low-cost method of building a powerful voice modulator and lighting controller for your Dalek project. Built around the accessible Raspberry Pi Zero 2 W, it brings real-time 44.1kHz digital ring modulation, sound effect triggers, and speech-synchronised dome light control into an affordable all-in-one build.
           </p>
 
           <!-- COMPREHENSIVE DISCLAIMER -->
@@ -834,7 +834,7 @@ aWIFI_KEY[0]='Your_Home_WiFi_Password'</pre>
             <li>Power on the Pi Zero 2 W using the 5V power port. Wait approximately 2 minutes for DietPi to execute its automated first-boot filesystem expansion.</li>
             <li>Open a terminal (macOS / Linux) or <strong>PowerShell / PuTTY</strong> (Windows) and run:
               <div class="code-container">
-                <div class="code-header"><span>Terminal</span><button class="copy-btn" onclick="copyText(this)">Copy</button></div>
+                <div class="code-header"><span>Terminal / PowerShell</span><button class="copy-btn" onclick="copyText(this)">Copy</button></div>
                 <pre>ssh root@dietpi.local</pre>
               </div>
               <em>(If <code>dietpi.local</code> does not resolve on your network, check your home router’s client list for the assigned IP address, e.g. <code>ssh root@192.168.1.XX</code>).</em>
@@ -898,7 +898,7 @@ make_wav("heartbeat.wav", [math.exp(-( (i/sr)%0.8 )*12.0)*math.sin(2*math.pi*48*
 make_wav("music.wav", [(math.sin(2*math.pi*130.8*(i/sr)) + math.sin(2*math.pi*196.0*(i/sr))) * 0.2 for i in range(sr*4)])
 PY_GEN
 
-# Write engine
+# Write engine (Clean Ring Modulation without artificial casing resonance)
 cat << 'EOF_ENGINE' > "$INSTALL_DIR/casmod.py"
 import os, time, math, wave, logging, threading, numpy as np, sounddevice as sd
 from flask import Flask, render_template, request, jsonify
@@ -920,7 +920,7 @@ SAMPLE_RATE, BLOCK_SIZE = 44100, 256
 class AudioEngine:
     def __init__(self):
         self.ring_mod_freq, self.mic_gain, self.mod_depth = 30.0, 1.8, 1.0
-        self.resonance, self.output_volume = 0.3, 1.0
+        self.output_volume = 1.0
         self.carrier_phase = 0.0
         self.is_firing, self.hover_enabled, self.heartbeat_enabled, self.music_enabled = False, False, False, False
         self.sfx_dir = "/opt/casmod/sounds"
@@ -949,9 +949,8 @@ class AudioEngine:
         carrier = np.sin(2.0 * math.pi * self.ring_mod_freq * t)
         self.carrier_phase = (self.carrier_phase + frames) % SAMPLE_RATE
 
-        modulated = (1.0 - self.mod_depth) * mic + self.mod_depth * (mic * carrier)
-        if self.resonance > 0.0: modulated = np.tanh(modulated * (1.0 + self.resonance * 2.0))
-        out = modulated.copy()
+        # Pure Dalek Ring Modulation
+        out = (1.0 - self.mod_depth) * mic + self.mod_depth * (mic * carrier)
 
         if self.is_firing and len(self.sfx_fire) > 0:
             ck = min(frames, len(self.sfx_fire) - self.f_idx)
@@ -990,19 +989,19 @@ btn_hover.when_pressed = lambda: setattr(eng, 'hover_enabled', not eng.hover_ena
 btn_heartbeat.when_pressed = lambda: setattr(eng, 'heartbeat_enabled', not eng.heartbeat_enabled)
 btn_music.when_pressed = lambda: setattr(eng, 'music_enabled', not eng.music_enabled)
 
-P_LIST = [{"f":30.0,"g":1.8,"r":0.2},{"f":28.0,"g":2.0,"r":0.35},{"f":37.0,"g":1.9,"r":0.3},{"f":45.0,"g":2.2,"r":0.4},{"f":52.0,"g":2.4,"r":0.5}]
+P_LIST = [{"f":30.0,"g":1.8},{"f":28.0,"g":2.0},{"f":37.0,"g":1.9},{"f":45.0,"g":2.2},{"f":52.0,"g":2.4}]
 p_idx = 0
 def next_preset():
     global p_idx
     p_idx = (p_idx + 1) % len(P_LIST)
-    eng.ring_mod_freq, eng.mic_gain, eng.resonance = P_LIST[p_idx]["f"], P_LIST[p_idx]["g"], P_LIST[p_idx]["r"]
+    eng.ring_mod_freq, eng.mic_gain = P_LIST[p_idx]["f"], P_LIST[p_idx]["g"]
 btn_preset.when_pressed = next_preset
 
 app = Flask(__name__)
 @app.route('/')
 def idx(): return render_template('index.html')
 @app.route('/api/status')
-def st(): return jsonify({"freq":eng.ring_mod_freq,"mic_gain":eng.mic_gain,"resonance":eng.resonance,"output_volume":eng.output_volume,"hover":eng.hover_enabled,"heartbeat":eng.heartbeat_enabled,"music":eng.music_enabled})
+def st(): return jsonify({"freq":eng.ring_mod_freq,"mic_gain":eng.mic_gain,"output_volume":eng.output_volume,"hover":eng.hover_enabled,"heartbeat":eng.heartbeat_enabled,"music":eng.music_enabled})
 @app.route('/api/set', methods=['POST'])
 def sp():
     d = request.json
@@ -1029,7 +1028,89 @@ if __name__ == '__main__':
     with stream: app.run(host='0.0.0.0', port=80, debug=False, use_reloader=False)
 EOF_ENGINE
 
-# Set up Access Point Helper
+# Write Mobile HTML Template
+cat << 'EOF_HTML' > "$INSTALL_DIR/templates/index.html"
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Casmod Dalek Voice Modulator</title>
+<style>
+  :root { --bg: #0d0f12; --panel: #1a1d24; --gold: #c5a059; --bright: #ffd479; --red: #c0392b; --active: #16a085; }
+  body { background: var(--bg); color: #ecf0f1; font-family: -apple-system, sans-serif; margin: 0; padding: 16px; }
+  h1 { color: var(--gold); text-align: center; text-transform: uppercase; letter-spacing: 2px; font-size: 1.3rem; margin-bottom: 16px; }
+  .card { background: var(--panel); border: 1px solid #2d3340; border-radius: 8px; padding: 14px; margin-bottom: 14px; }
+  .control-group { margin-bottom: 14px; }
+  label { display: flex; justify-content: space-between; font-size: 0.8rem; text-transform: uppercase; color: var(--bright); margin-bottom: 6px; }
+  input[type=range] { width: 100%; height: 8px; background: #2c3e50; border-radius: 4px; outline: none; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%; background: var(--gold); }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  button { background: #252a34; color: #fff; border: 2px solid var(--gold); padding: 12px; border-radius: 6px; font-weight: bold; text-transform: uppercase; font-size: 0.8rem; }
+  button:active { background: var(--gold); color: #000; }
+  button.fire { grid-column: span 2; background: var(--red); border-color: #e74c3c; font-size: 1.1rem; padding: 16px; }
+  button.active { background: var(--active); border-color: #1abc9c; }
+  .presets { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+</style>
+</head>
+<body>
+<h1>Casmod Modulator</h1>
+<div class="card">
+  <div class="control-group">
+    <label>Carrier Frequency <span id="fv">30 Hz</span></label>
+    <input type="range" id="freq" min="20" max="60" step="0.5" value="30" oninput="up('freq', this.value, 'fv', ' Hz')">
+  </div>
+  <div class="control-group">
+    <label>Mic Gain <span id="gv">1.8</span></label>
+    <input type="range" id="mic_gain" min="0.5" max="4.0" step="0.1" value="1.8" oninput="up('mic_gain', this.value, 'gv', '')">
+  </div>
+  <div class="control-group">
+    <label>Master Volume <span id="vv">1.0</span></label>
+    <input type="range" id="output_volume" min="0.0" max="1.5" step="0.05" value="1.0" oninput="up('output_volume', this.value, 'vv', '')">
+  </div>
+</div>
+<div class="card">
+  <label style="margin-bottom:8px;">Era Presets</label>
+  <div class="presets">
+    <button onclick="setP(30, 1.8)">1963 Classic</button>
+    <button onclick="setP(28, 2.0)">1975 Genesis</button>
+    <button onclick="setP(37, 1.9)">Stronginthearm</button>
+    <button onclick="setP(45, 2.2)">1985 Revelation</button>
+    <button onclick="setP(52, 2.4)" style="grid-column: span 2;">Supreme Dalek</button>
+  </div>
+</div>
+<div class="card grid">
+  <button class="fire" onclick="trig('fire')">FIRE WEAPON</button>
+  <button id="b-hov" onclick="trig('hover')">Hover Engine</button>
+  <button id="b-hb" onclick="trig('heartbeat')">Heartbeat</button>
+  <button id="b-mus" onclick="trig('music')" style="grid-column: span 2;">Ambiance Music</button>
+</div>
+<script>
+function up(k, v, el, unit) {
+  document.getElementById(el).innerText = v + unit;
+  fetch('/api/set', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({[k]:v})});
+}
+function setP(f, g) {
+  document.getElementById('freq').value = f;
+  document.getElementById('mic_gain').value = g;
+  up('freq', f, 'fv', ' Hz'); up('mic_gain', g, 'gv', '');
+}
+function trig(a) {
+  fetch('/api/trigger', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({action:a})}).then(poll);
+}
+function poll() {
+  fetch('/api/status').then(r=>r.json()).then(d=>{
+    document.getElementById('b-hov').classList.toggle('active', d.hover);
+    document.getElementById('b-hb').classList.toggle('active', d.heartbeat);
+    document.getElementById('b-mus').classList.toggle('active', d.music);
+  });
+}
+setInterval(poll, 1500); poll();
+</script>
+</body>
+</html>
+EOF_HTML
+
+# Set up Access Point Helper with Unique Hardware Suffix (Eliminates convention hall clashes)
 cat << 'EOF_AP' > /usr/local/bin/casmod-ap
 #!/bin/bash
 if [ "$1" == "on" ]; then
@@ -1037,10 +1118,16 @@ if [ "$1" == "on" ]; then
     ip addr flush dev wlan0
     ip addr add 192.168.4.1/24 dev wlan0
     ip link set wlan0 up
-    cat << 'EOF_H' > /tmp/casmod_hostapd.conf
+
+    # Generate unique 4-character suffix from Pi MAC address or serial
+    UNIQUE_ID=$(cat /sys/class/net/wlan0/address 2>/dev/null | tr -d ':' | tail -c 5 | tr '[:lower:]' '[:upper:]')
+    [ -z "$UNIQUE_ID" ] && UNIQUE_ID=$(od -An -N2 -tx1 /dev/urandom | tr -d ' ' | tr '[:lower:]' '[:upper:]')
+    SSID="Casmod-Dalek-${UNIQUE_ID}"
+
+    cat << EOF_H > /tmp/casmod_hostapd.conf
 interface=wlan0
 driver=nl80211
-ssid=Casmod-Dalek
+ssid=$SSID
 hw_mode=g
 channel=7
 wpa=2
@@ -1050,7 +1137,7 @@ rsn_pairwise=CCMP
 EOF_H
     hostapd -B /tmp/casmod_hostapd.conf
     dnsmasq --no-daemon --interface=wlan0 --dhcp-range=192.168.4.50,192.168.4.150,255.255.255.0,12h &
-    echo "Casmod Standalone AP Active: SSID 'Casmod-Dalek' (Pass: exterminate) -> http://192.168.4.1"
+    echo "Casmod Standalone AP Active: SSID '$SSID' (Pass: exterminate) -> http://192.168.4.1"
 elif [ "$1" == "off" ]; then
     killall hostapd dnsmasq 2>/dev/null || true
     systemctl restart networking 2>/dev/null || true
@@ -1099,77 +1186,59 @@ EOF
         <!-- ================= TAB 04: SFX FILE DEPLOYMENT ================= -->
         <div id="tab-sounds" class="tab-panel">
           <h2 class="dossier-header">Custom Sound File Deployment</h2>
-          <div class="dossier-sub">Replacing auto-synthesised sounds • Audio format specifications • SFTP file transfer</div>
+          <div class="dossier-sub">Direct file copy via native PowerShell / Terminal • Zero software installation needed</div>
 
           <p>
-            The turnkey installer automatically synthesises 4 basic Dalek test tones so you can test switches immediately without copying files. 
-            When you are ready to upload authentic BBC Dalek audio clips (laser blasts, hover engine loops, etc.), follow these steps:
+            The turnkey script automatically generates 4 synthetic Dalek test sounds so your switches work right away. 
+            When you want to replace them with your own authentic BBC sound effects, there is <strong>no need to download FileZilla, WinSCP, or any third-party app</strong>. Both Windows 10/11 and macOS have <code>scp</code> (Secure Copy) built directly into the operating system.
           </p>
 
           <h3 class="section-header">Audio File Standards</h3>
-          <p>All replacement audio files must strictly adhere to the following specifications:</p>
+          <p>Make sure your replacement audio clips are saved with these exact specs:</p>
           <ul>
-            <li><strong>Container:</strong> <code>.wav</code> (Waveform Audio)</li>
-            <li><strong>Bit Depth:</strong> 16-bit Signed PCM</li>
+            <li><strong>File Format:</strong> Standard <code>.wav</code> (Waveform Audio)</li>
             <li><strong>Sample Rate:</strong> 44,100 Hz (44.1 kHz)</li>
-            <li><strong>Channels:</strong> Mono or Stereo (stereo is automatically mixed down to mono by the engine)</li>
+            <li><strong>Bit Depth:</strong> 16-bit Signed Integer PCM</li>
+            <li><strong>Target Names:</strong> <code>fire.wav</code>, <code>hover.wav</code>, <code>heartbeat.wav</code>, <code>music.wav</code></li>
           </ul>
 
-          <h3 class="section-header">Target Filenames &amp; Directory</h3>
-          <p>Audio files must be placed directly into <strong><code>/opt/casmod/sounds/</code></strong> with the exact naming below:</p>
-          <table class="tech-table">
-            <thead>
-              <tr>
-                <th>Target File</th>
-                <th>Triggered By</th>
-                <th>Behaviour</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><code>fire.wav</code></td>
-                <td>Switch 1 (GPIO 17) or Web UI</td>
-                <td>Plays one-shot; <strong>instantly ducks operator mic to 0%</strong> and pulses lights to the weapon burst.</td>
-              </tr>
-              <tr>
-                <td><code>hover.wav</code></td>
-                <td>Switch 2 (GPIO 27) or Web UI</td>
-                <td>Smooth looping engine hum mixed at 45% background volume.</td>
-              </tr>
-              <tr>
-                <td><code>heartbeat.wav</code></td>
-                <td>Switch 3 (GPIO 22) or Web UI</td>
-                <td>Looping Dalek creature mutant pulse mixed at 35% background volume.</td>
-              </tr>
-              <tr>
-                <td><code>music.wav</code></td>
-                <td>Switch 4 (GPIO 23) or Web UI</td>
-                <td>Looping background music/ambiance track mixed at 40% volume.</td>
-              </tr>
-            </tbody>
-          </table>
+          <h3 class="section-header">One-Command Transfer via Windows PowerShell / Mac Terminal</h3>
+          <p>
+            Open a regular <strong>PowerShell</strong> window on your Windows PC (or <strong>Terminal</strong> on macOS / Linux). 
+            Navigate to the folder containing your downloaded Dalek sound files (for example, your <em>Downloads</em> folder) and run this single command:
+          </p>
 
-          <h3 class="section-header">Transferring Files via SFTP (FileZilla or WinSCP)</h3>
-          <ol>
-            <li>Download and launch <a href="https://filezilla-project.org/" target="_blank" style="color:var(--tw-cyan);">FileZilla</a> or <a href="https://winscp.net/" target="_blank" style="color:var(--tw-cyan);">WinSCP</a> on your PC/Mac.</li>
-            <li>Connect using the following parameters:
-              <ul>
-                <li><strong>Protocol:</strong> SFTP (SSH File Transfer Protocol)</li>
-                <li><strong>Host:</strong> <code>dietpi.local</code> (or your Pi’s IP address)</li>
-                <li><strong>Username:</strong> <code>root</code></li>
-                <li><strong>Password:</strong> <code>dietpi</code> (or your custom password)</li>
-                <li><strong>Port:</strong> <code>22</code></li>
-              </ul>
-            </li>
-            <li>In the remote directory pane, navigate to: <strong><code>/opt/casmod/sounds/</code></strong>.</li>
-            <li>Drag and drop your custom <code>fire.wav</code>, <code>hover.wav</code>, etc. into the folder, overwriting the placeholders.</li>
-            <li>In your SSH terminal, restart the voice engine to load the new files into memory:
-              <div class="code-container">
-                <div class="code-header"><span>Terminal</span><button class="copy-btn" onclick="copyText(this)">Copy</button></div>
-                <pre>systemctl restart casmod.service</pre>
-              </div>
-            </li>
-          </ol>
+          <div class="code-container">
+            <div class="code-header"><span>PowerShell (Windows) or Terminal (Mac/Linux)</span><button class="copy-btn" onclick="copyText(this)">Copy Command</button></div>
+            <pre># 1. Move to the directory containing your WAV files (e.g., Downloads)
+cd ~/Downloads
+
+# 2. Securely copy all 4 sound files directly to the Dalek Pi in one go
+scp fire.wav hover.wav heartbeat.wav music.wav root@dietpi.local:/opt/casmod/sounds/</pre>
+          </div>
+
+          <p>
+            When prompted, type your root password (default: <code>dietpi</code>) and press <kbd>Enter</kbd>. The files will transfer instantly.
+          </p>
+
+          <div class="callout-info">
+            <strong>Transfer All WAVs Shortcut:</strong>
+            If your custom sound files are all in the current folder, you can copy all of them at once with a single wildcard:
+            <br>
+            <code>scp *.wav root@dietpi.local:/opt/casmod/sounds/</code>
+          </div>
+
+          <h3 class="section-header">Reloading the Audio Engine</h3>
+          <p>To tell the running audio engine to load your newly uploaded sound files into RAM, reload the background service:</p>
+
+          <div class="code-container">
+            <div class="code-header"><span>Command (SSH Session or direct via PowerShell)</span><button class="copy-btn" onclick="copyText(this)">Copy Command</button></div>
+            <pre>ssh root@dietpi.local "systemctl restart casmod.service"</pre>
+          </div>
+
+          <p>
+            Your custom sound effects are now live. Tapping the physical fire button or triggering it from the mobile web app will immediately play your authentic sound files.
+          </p>
 
           <div class="panel-nav-footer">
             <button class="step-btn" onclick="switchTab('tab-installer')">← PREVIOUS: 03 // INSTALL SCRIPT</button>
@@ -1325,12 +1394,12 @@ EOF
         <!-- ================= TAB 06: TUNING & WEB HOTSPOT ================= -->
         <div id="tab-tuning" class="tab-panel">
           <h2 class="dossier-header">Voice Tuning &amp; Mobile Hotspot Calibration</h2>
-          <div class="dossier-sub">Standalone Dalek Wi-Fi Hotspot • Mobile UI Access • Voice Eras &amp; Frequency Guide</div>
+          <div class="dossier-sub">Standalone Dalek Wi-Fi Hotspot • Multi-Dalek Unique SSID • Mobile UI Access</div>
 
           <h3 class="section-header">Activating the Dalek Hotspot for Field Conventions</h3>
           <p>
             When taking your Dalek out to conventions or troopings away from your home Wi-Fi network, activate the standalone Access Point mode. 
-            This allows you to tune the voice parameters from inside the prop using any mobile browser:
+            The system automatically appends your Pi's unique hardware ID to the network name, ensuring <strong>multiple Daleks can run simultaneously in the same room without Wi-Fi clashes</strong>:
           </p>
           <div class="code-container">
             <div class="code-header"><span>Terminal</span><button class="copy-btn" onclick="copyText(this)">Copy</button></div>
@@ -1339,7 +1408,7 @@ EOF
 
           <p><strong>To connect from your phone or tablet:</strong></p>
           <ol>
-            <li>Open Wi-Fi settings on your phone and connect to SSID: <strong><code>Casmod-Dalek</code></strong></li>
+            <li>Open Wi-Fi settings on your phone and look for SSID: <strong><code>Casmod-Dalek-XXXX</code></strong> <em>(where XXXX is your Pi's unique hardware identifier, e.g. <code>Casmod-Dalek-3F8A</code>)</em>.</li>
             <li>Wi-Fi Password: <strong><code>exterminate</code></strong></li>
             <li>Open Safari or Chrome and navigate to: <strong><code>http://192.168.4.1</code></strong></li>
           </ol>
@@ -1352,7 +1421,6 @@ EOF
                 <th>Era / Preset Name</th>
                 <th>Carrier Freq</th>
                 <th>Mic Pre-Gain</th>
-                <th>Casing Resonance</th>
                 <th>Acoustic Character</th>
               </tr>
             </thead>
@@ -1361,36 +1429,31 @@ EOF
                 <td><strong>1963 Classic</strong></td>
                 <td>30.0 Hz</td>
                 <td>1.8x</td>
-                <td>0.20</td>
                 <td>Clean, distinct BBC Radiophonic Workshop ring modulation. Highly legible.</td>
               </tr>
               <tr>
                 <td><strong>1975 Genesis</strong></td>
                 <td>28.0 Hz</td>
                 <td>2.0x</td>
-                <td>0.35</td>
-                <td>Darker, growling undertone with moderate metallic casing saturation.</td>
+                <td>Darker, growling undertone with a classic menacing rasp.</td>
               </tr>
               <tr>
                 <td><strong>Stronginthearm</strong></td>
                 <td>37.0 Hz</td>
                 <td>1.9x</td>
-                <td>0.30</td>
                 <td>Custom crossover frequency balancing classic 1988 Imperials and Time War tone.</td>
               </tr>
               <tr>
                 <td><strong>1985 Revelation</strong></td>
                 <td>45.0 Hz</td>
                 <td>2.2x</td>
-                <td>0.40</td>
                 <td>Fast, aggressive, high-pitch electronic warble.</td>
               </tr>
               <tr>
                 <td><strong>Supreme Dalek</strong></td>
                 <td>52.0 Hz</td>
                 <td>2.4x</td>
-                <td>0.50</td>
-                <td>Deep, authoritative metallic snarl with heavy soft-clipping resonance.</td>
+                <td>Deep, authoritative metallic snarl with sharp frequency peaks.</td>
               </tr>
             </tbody>
           </table>
@@ -1791,7 +1854,7 @@ ser.write(bytes([0xDA, int(brightness * 255)]))</pre>
   const lines = [
     "STATUS: Live / Examining ALSA sound stream...",
     "STATUS: Live / Carrier 30 Hz locked on GPIO 18...",
-    "STATUS: Live / Standalone AP ready: Casmod-Dalek...",
+    "STATUS: Live / Standalone AP ready: Casmod-Dalek-XXXX...",
     "STATUS: Live / 12V MOSFET gate response nominal...",
     "STATUS: Live / ESP-NOW wireless link 2.4GHz standby..."
   ];
