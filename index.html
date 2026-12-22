@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>CASMOD // TW-TECH/01 — Dalek Voice Modulator</title>
+<title>TORCHWOOD // TW-TECH/CASMOD-01 — Dalek Voice Modulator</title>
 <style>
   :root {
     --tw-bg: #05090f;
@@ -34,7 +34,7 @@
     overflow-x: hidden;
   }
 
-  /* Animated Canvas Background (Energy Ribbons) */
+  /* Animated Canvas Background (Torchwood Cardiff Hub Energy Ribbons) */
   #hubBgCanvas {
     position: fixed;
     top: 0;
@@ -137,7 +137,7 @@
     white-space: nowrap;
   }
 
-  /* Main Terminal Frame */
+  /* Main Torchwood Terminal Frame */
   .tw-terminal-window {
     background: rgba(10, 19, 30, 0.94);
     border: 1px solid var(--tw-border);
@@ -541,20 +541,6 @@
     text-transform: uppercase;
   }
   .copy-btn:hover { background: var(--tw-cyan); color: #000; }
-
-  .schematic-box {
-    background: #04080e;
-    border: 1px dashed var(--tw-border-bright);
-    padding: 18px;
-    border-radius: 4px;
-    font-family: monospace;
-    font-size: 0.82rem;
-    line-height: 1.35;
-    color: #38bdf8;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    margin: 18px 0;
-  }
 
   /* Panel Bottom Navigation Buttons */
   .panel-nav-footer {
@@ -1537,41 +1523,13 @@ scp fire.wav hover.wav heartbeat.wav music.wav root@dietpi.local:/opt/casmod/sou
             This section covers connecting your sound input/output, wiring the logic-level MOSFET to switch the 12V dome lamps, and configuring ALSA gain levels.
           </p>
 
-          <!-- ILLUSTRATION 4: MOSFET & DOME LIGHTS WIRING -->
+          <!-- ILLUSTRATION 4: REPLACES ASCII WITH 3-BRANCH 12V WIRING SCHEMATIC -->
           <div class="tech-figure">
-            <img src="illustration-mosfet-wiring.png" alt="12V MOSFET and Dome Lights Wiring Diagram" loading="lazy">
+            <img src="illustration-complete-wiring.png" alt="12V Main Battery, Audio Amplifier, and MOSFET Wiring Diagram" loading="lazy">
             <div class="tech-figure-caption">
-              <span>FIG 04 // 12V DOME LIGHT &amp; MOSFET WIRING</span>
-              <span>GPIO 18 PWM (GREEN), COMMON GROUND (BLACK) &amp; LOAD-RETURN (YELLOW/BLUE)</span>
+              <span>FIG 04 // COMPLETE 12V SYSTEM INTERCONNECT SCHEMATIC</span>
+              <span>BRANCH 1: LOGIC BUCK (5V) • BRANCH 2: AUDIO AMP • BRANCH 3: 12V DOME LIGHTS VIA MOSFET</span>
             </div>
-          </div>
-
-          <h3 class="section-header">Complete System Interconnect Schematic</h3>
-          <div class="schematic-box">
-+-------------------------------------------------------------------------------------------------+
-|                                     12V MAIN DALEK BATTERY                                      |
-+-------------------------------------------------------------------------------------------------+
-    | (+) 12V POSITIVE (Fused 5A)                                    | (-) 12V COMMON GROUND
-    |                                                                |
-    +-----> [12V-to-5V Buck Converter] ---> (5V/GND) Pi Zero 2 W     |
-    |                                                                |
-    +-----> (+) 12V Audio Amplifier VCC -> (-) Amp Ground -----------+
-    |                                                                |
-    +-----> (+) 12V Dome Lights                                      |
-                 |                                                   |
-                 | (-) RETURN (Cold side of bulbs)                   |
-                 v                                                   |
-          [MOSFET DRAIN / LOAD-]                                     |
-          [MOSFET SOURCE / POWER GND] -------------------------------+  &lt;-- COMMON GROUND REFERENCE
-                 ^
-                 | (GATE / SIG PIN)
-                 +---------------------- Pi GPIO 18 (Pin 12) [Hardware PWM0]
-                 | (SIGNAL GND)
-                 +---------------------- Pi GND (Pin 14)
-
-  Raspberry Pi Micro-USB Data Port ---&gt; USB OTG Shim ---&gt; [USB Sound Card]
-                                                               |-- MIC IN  &lt;--- Operator Headset Mic
-                                                               +-- LINE OUT ---&gt; [12V Audio Amp] ---&gt; Dalek Speaker
           </div>
 
           <div class="callout-warning">
@@ -1790,19 +1748,13 @@ scp fire.wav hover.wav heartbeat.wav music.wav root@dietpi.local:/opt/casmod/sou
             By broadcasting the voice envelope over <strong>ESP-NOW</strong> (a peer-to-peer 2.4GHz protocol with sub-2 millisecond latency), the dome lights operate with zero physical wiring to the body.
           </div>
 
-          <h3 class="section-header">Wireless Hardware Topology</h3>
-          <div class="schematic-box">
-+------------------------------------+             +---------------------------------------+
-|        OPERATOR / BODY BOX         |             |              DOME HEAD                |
-|                                    |             |                                       |
-|  [Pi Zero 2 W]                     |             |  [Dome ESP32 DevKit / SuperMini]      |
-|        |                           |             |        | (GPIO 4 Data Pin)            |
-|        | (UART Serial @ 115200)    |   ESP-NOW   |        +---&gt; [NeoPixel Ring 1 (Left)] |
-|        v                           |  Broadcast  |        |                              |
-|  [ESP32-C3 SuperMini Transmitter] -|- - - - - - -&gt;|        +---&gt; [NeoPixel Ring 2 (Right)]|
-|                                    |   (2.4GHz)  |                                       |
-|  5V Power from Main Buck Conv.     |             |  5V Power Bank or Small 2S/3S LiPo    |
-+------------------------------------+             +---------------------------------------+
+          <!-- ILLUSTRATION 6: REPLACES ASCII WITH ESP-NOW WIRELESS TOPOLOGY SCHEMATIC -->
+          <div class="tech-figure">
+            <img src="illustration-espnow-topology.png" alt="ESP-NOW Wireless Dome Lighting Topology Diagram" loading="lazy">
+            <div class="tech-figure-caption">
+              <span>FIG 06 // WIRELESS DOME LIGHTING TOPOLOGY (ESP-NOW 2.4GHz)</span>
+              <span>OPERATOR BOX (PI ZERO 2 W &amp; ESP32-C3 TX) &rarr; DOME HEAD (ESP32 RX &amp; DUAL NEOPIXELS)</span>
+            </div>
           </div>
 
           <h3 class="section-header">Step 1: Inter-Board Protocol Structure</h3>
